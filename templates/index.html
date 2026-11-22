@@ -18,7 +18,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://nulltracex.onrender.com/">
     <meta property="og:title" content="NullTraceX | Edge-AI Biometric Privacy Suite">
-    <meta property="og:description" content="Protect your photos from AI face scrapers and erase hidden tracking data instantly with local edge-AI processing.">
+    <meta property="og:description" content="Protect your photos from AI face scrapers and erase hidden tracking data instantly with edge-AI privacy processing.">
 
     <style>
         :root {
@@ -33,7 +33,7 @@
             --danger: #ef4444;
         }
 
-        * { box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: border-box; }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -238,7 +238,7 @@
 
         .slider-container img { width: 100%; height: auto; display: block; object-fit: contain; }
         .slider-after { position: absolute; top: 0; left: 0; width: 50%; height: 100%; overflow: hidden; }
-        .slider-after img { width: auto; max-width: none; height: 100%; }
+        .slider-after img { width: 100%; max-width: none; height: auto; display: block; }
         .slider-range {
             position: absolute;
             -webkit-appearance: none;
@@ -249,6 +249,7 @@
             top: 0; left: 0;
             margin: 0;
             cursor: ew-resize;
+            z-index: 2;
         }
         .slider-range::-webkit-slider-thumb {
             -webkit-appearance: none;
@@ -324,13 +325,13 @@
         <span>👋</span>
         <div>
             <h3>New to NullTraceX? Here's how it works:</h3>
-            <p>1. Select up to 5 photos. 2. Choose your protection engine & privacy modules. 3. Run the shield to instantly scrub hidden GPS metadata, scramble AI face scrapers, and redact sensitive ID texts!</p>
+            <p>1. Select up to 5 photos. 2. Choose your protection engine & compliance modules. 3. Run the shield to strip metadata, scramble recognition cues, and redact selected text or plate regions.</p>
         </div>
     </div>
 
     <div class="nav-tabs">
-        <button class="tab-btn active" onclick="switchTab('visual')">Visual Privacy Studio</button>
-        <button class="tab-btn" onclick="switchTab('features')">Platform Overview & Features</button>
+        <button class="tab-btn active" type="button" onclick="switchTab('visual', this)">Visual Privacy Studio</button>
+        <button class="tab-btn" type="button" onclick="switchTab('features', this)">Platform Overview & Features</button>
     </div>
 
     {% with messages = get_flashed_messages() %}
@@ -347,18 +348,19 @@
 
     <div id="visual-tab" class="tab-content active">
         <form action="/shield" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="upload-card">
                 <label for="file-upload" class="custom-file-upload">
                     📁 Select Image Assets (Batch up to 5 photos)
                 </label>
                 <input id="file-upload" type="file" name="file" accept="image/*" multiple onchange="inspectFiles(this)" style="display:none;">
-                <div id="file-name" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 10px;">No files chosen (Ready for secure local scrubbing)</div>
+                <div id="file-name" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 10px;">No files chosen (Ready for shield processing)</div>
 
                 <div class="controls-group">
                     <label for="shield_mode">Choose Protection Engine:</label>
                     <select id="shield_mode" name="shield_mode">
                         <option value="global">Global Adversarial Noise Shield (Scrambles AI Recognition)</option>
-                        <option value="targeted">Targeted Face Detection & Blurring</option>
+                        <option value="targeted">Targeted Face Detection & Pixelation</option>
                     </select>
                 </div>
 
@@ -383,23 +385,23 @@
     <div id="features-tab" class="tab-content">
         <div class="info-box" style="background: #121826; border: 1px solid var(--card-border); padding: 22px; border-radius: 10px;">
             <h4>🔐 What is NullTraceX?</h4>
-            <p>NullTraceX is an indigenous edge-AI privacy studio designed to shield individuals and organizations against unauthorized biometric harvesting, deepfake creation, and illegal GPS/EXIF tracking.</p>
+            <p>NullTraceX is an edge-AI privacy studio designed to help protect individuals and organizations against unauthorized biometric harvesting, metadata leakage, and exposed identifiers.</p>
             
             <h4 style="margin-top: 18px;">⚙️ Core Technologies</h4>
             <ul style="padding-left: 18px; margin-bottom: 10px;">
-                <li><strong>Adversarial Noise Shielding:</strong> Injects mathematical perturbations across images to block facial recognition scrapers (FaceNet/ArcFace) while remaining imperceptible to human eyes.</li>
-                <li><strong>Metadata Sanitization:</strong> Instantly wipes hidden GPS coordinates, device serials, and timestamps from image headers.</li>
-                <li><strong>OCR & Plate Redaction:</strong> Automatically detects and masks sensitive digits (IDs, Aadhaar, credit cards) and vehicle registration plates.</li>
+                <li><strong>Adversarial Noise Shielding:</strong> Applies multi-scale perturbations across images to disrupt automated recognition while keeping visual distortion controlled.</li>
+                <li><strong>Metadata Sanitization:</strong> Re-encodes outputs without preserving embedded EXIF tags.</li>
+                <li><strong>OCR & Plate Redaction:</strong> Detects candidate sensitive text patterns and license plate regions for pixelation when enabled.</li>
             </ul>
 
             <h4 style="margin-top: 18px;">📊 Quantitative Telemetry</h4>
-            <p style="margin: 0;">Every scan generates a Peak Signal-to-Noise Ratio (PSNR) verification score to prove that your images retain maximum visual fidelity while remaining fully secure.</p>
+            <p style="margin: 0;">Each processed asset reports a Peak Signal-to-Noise Ratio (PSNR) score to quantify reconstruction fidelity alongside verified module execution details.</p>
         </div>
     </div>
 
     {% if original_img and shielded_img %}
     <div class="slider-container" id="comparisonContainer">
-        <img src="{{ url_for('uploaded_file', filename=original_img) }}" alt="Original Image">
+        <img src="{{ url_for('uploaded_file', filename=original_img) }}" alt="Original Image" id="beforeImg">
         <div class="slider-after" id="sliderAfter">
             <img src="{{ url_for('output_file', filename=shielded_img) }}" alt="Shielded Image" id="afterImg">
         </div>
@@ -416,21 +418,18 @@
 
     <div class="btn-row">
         <a href="{{ url_for('download_file', filename=shielded_img) }}" class="download-btn">📥 Download Protected Image</a>
-        <a href="{{ url_for('download_report', filename=shielded_img, psnr=psnr_score) }}" class="report-btn">📄 Download Compliance Report</a>
+        <a href="{{ url_for('download_report', filename=shielded_img, psnr=psnr_score, summary=metrics_summary) }}" class="report-btn">📄 Download Compliance Report</a>
     </div>
     {% endif %}
 </div>
 
 <script>
-    function switchTab(tabName) {
+    function switchTab(tabName, btnEl) {
         document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-        if (tabName === 'visual') {
-            document.getElementById('visual-tab').classList.add('active');
-            event.currentTarget.classList.add('active');
-        } else {
-            document.getElementById('features-tab').classList.add('active');
-            event.currentTarget.classList.add('active');
+        document.getElementById(tabName + '-tab').classList.add('active');
+        if (btnEl) {
+            btnEl.classList.add('active');
         }
     }
     
@@ -442,13 +441,29 @@
         const nameDisplay = document.getElementById('file-name');
         if (input.files.length > 0) {
             nameDisplay.innerHTML = `✅ <strong>${input.files.length} asset(s) selected</strong> — Batch queue ready for processing.`;
+        } else {
+            nameDisplay.textContent = 'No files chosen (Ready for shield processing)';
+        }
+    }
+
+    function syncSliderWidth() {
+        const container = document.getElementById('comparisonContainer');
+        const afterImg = document.getElementById('afterImg');
+        if (container && afterImg) {
+            afterImg.style.width = container.clientWidth + 'px';
+            afterImg.style.height = 'auto';
         }
     }
 
     function adjustSlider(val) {
         const sliderAfter = document.getElementById('sliderAfter');
-        sliderAfter.style.width = val + '%';
+        if (sliderAfter) {
+            sliderAfter.style.width = val + '%';
+        }
     }
+
+    window.addEventListener('load', syncSliderWidth);
+    window.addEventListener('resize', syncSliderWidth);
 </script>
 </body>
 </html>

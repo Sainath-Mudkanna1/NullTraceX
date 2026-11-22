@@ -1,7 +1,26 @@
 import os
+import re
 import cv2
 import numpy as np
 from PIL import Image
+
+try:
+    import pytesseract
+    HAS_TESSERACT = True
+except ImportError:
+    HAS_TESSERACT = False
+
+
+SENSITIVE_PATTERNS = [
+    re.compile(r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b"),
+    re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"),
+    re.compile(r"\b(?:\+?\d{1,3}[\s-]?)?\d{10}\b"),
+    re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b"),
+    re.compile(r"\b\d{2}[/-]\d{2}[/-]\d{4}\b"),
+]
+
+SENSITIVE_KEYWORDS = {"DOB", "YOB", "ID", "NO", "NUMBER", "CARD", "LICENSE", "LICENCE", "ADDRESS"}
+
 
 def calculate_psnr(original_array, shielded_array):
     """Calculates Peak Signal-to-Noise Ratio (PSNR) between original and shielded images."""
@@ -12,61 +31,182 @@ def calculate_psnr(original_array, shielded_array):
     psnr = 20 * np.log10(max_pixel / np.sqrt(mse))
     return round(float(psnr), 2)
 
-def apply_nulltracex_shield(image_path, output_path, mode="global", noise_scale_factor=1.0):
+
+def _pixelate_region(arr, x, y, w_box, h_box, block_divisor=9):
+    """Applies heavy block pixelation to a padded bounding box inside arr."""
+    h, w, _ = arr.shape
+    x1 = max(0, int(x))
+    y1 = max(0, int(y))
+    x2 = min(w, int(x + w_box))
+    y2 = min(h, int(y + h_box))
+    if x2 <= x1 or y2 <= y1:
+        return False
+
+    roi = arr[y1:y2, x1:x2]
+    bw, bh = x2 - x1, y2 - y1
+    small = cv2.resize(
+        roi,
+        (max(1, bw // block_divisor), max(1, bh // block_divisor)),
+        interpolation=cv2.INTER_LINEAR,
+    )
+    arr[y1:y2, x1:x2] = cv2.resize(small, (bw, bh), interpolation=cv2.INTER_NEAREST)
+    del roi, small
+    return True
+
+
+def _mask_license_plates(arr):
+    """Detects candidate license plates and pixelates them. Returns (masked_count, status_note)."""
+    cascade_path = cv2.data.haarcascades + "haarcascade_russian_plate_number.xml"
+    if not os.path.exists(cascade_path):
+        return 0, "Plate Shield: cascade unavailable (0 masked)"
+
+    plate_cascade = cv2.CascadeClassifier(cascade_path)
+    if plate_cascade.empty():
+        return 0, "Plate Shield: cascade failed to load (0 masked)"
+
+    gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+    plates = plate_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4, minSize=(40, 15))
+    del gray
+
+    masked_count = 0
+    for (x, y, pw, ph) in plates:
+        pad_x = int(pw * 0.08)
+        pad_y = int(ph * 0.12)
+        if _pixelate_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, block_divisor=8):
+            masked_count += 1
+
+    return masked_count, f"Plate Shield: {masked_count} region(s) masked"
+
+
+def _is_sensitive_token(text):
+    cleaned = text.strip()
+    if len(cleaned) < 2:
+        return False
+    upper = cleaned.upper()
+    if upper in SENSITIVE_KEYWORDS:
+        return True
+    return any(pattern.search(cleaned) or pattern.search(upper) for pattern in SENSITIVE_PATTERNS)
+
+
+def _redact_sensitive_text(arr):
+    """Runs OCR if available, filters sensitive tokens, and masks matching boxes."""
+    if not HAS_TESSERACT:
+        return 0, "OCR Redaction: pytesseract not installed (0 auto-redacted)"
+
+    try:
+        gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+        enhanced = clahe.apply(gray)
+        del gray, clahe
+
+        data = pytesseract.image_to_data(enhanced, output_type=pytesseract.Output.DICT)
+        del enhanced
+
+        masked_count = 0
+        n_boxes = len(data.get("text", []))
+
+        for i in range(n_boxes):
+            token = data["text"][i]
+            if not _is_sensitive_token(token):
+                continue
+
+            x, y, w_box, h_box = data["left"][i], data["top"][i], data["width"][i], data["height"][i]
+            pad_x = max(4, int(w_box * 0.12))
+            pad_y = max(4, int(h_box * 0.20))
+            if _pixelate_region(arr, x - pad_x, y - pad_y, w_box + 2 * pad_x, h_box + 2 * pad_y, block_divisor=7):
+                masked_count += 1
+
+        return masked_count, f"OCR Redaction: {masked_count} sensitive region(s) masked"
+    except Exception as ocr_err:
+        return 0, f"OCR Redaction skipped ({ocr_err})"
+
+
+def apply_nulltracex_shield(
+    image_path,
+    output_path,
+    mode="global",
+    noise_scale_factor=1.0,
+    ocr_redaction=False,
+    plate_privacy=False,
+):
     """
-    NullTraceX Dual-Engine Processing Suite with Automatic Fallback Protection.
+    NullTraceX Dual-Engine Processing Suite tuned for constrained 512MB RAM hosts.
+    Returns (psnr_score, metrics_summary, verification_meta).
     """
-    raw_img = Image.open(image_path).convert("RGB")
-    
-    # Memory guardrail: constrain max image bounds to 1000px
-    max_size = (1000, 1000)
-    raw_img.thumbnail(max_size, Image.Resampling.LANCZOS)
-    
+    with Image.open(image_path) as opened_img:
+        raw_img = opened_img.convert("RGB")
+
+    raw_img.thumbnail((1000, 1000), Image.Resampling.LANCZOS)
     original_array = np.array(raw_img, dtype=np.uint8)
+    del raw_img
+
+    shielded_array = original_array.copy()
     h, w, c = original_array.shape
-    
+    summary_parts = []
+    faces_masked = 0
+    plates_masked = 0
+    ocr_masked = 0
+
     if mode == "targeted":
         try:
             gray = cv2.cvtColor(original_array, cv2.COLOR_RGB2GRAY)
-            face_cascade_path = cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'
+            face_cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
             face_cascade = cv2.CascadeClassifier(face_cascade_path)
-            
             faces = face_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30))
-            shielded_array = original_array.copy()
-            faces_detected_count = len(faces)
-            
-            for (x, y, fw, fh) in faces:
-                face_roi = shielded_array[y:y+fh, x:x+fw]
-                small_face = cv2.resize(face_roi, (max(1, fw // 10), max(1, fh // 10)), interpolation=cv2.INTER_LINEAR)
-                pixelated_face = cv2.resize(small_face, (fw, fh), interpolation=cv2.INTER_NEAREST)
-                shielded_array[y:y+fh, x:x+fw] = pixelated_face
-                
-            metrics_summary = f"Targeted Redaction Active: {faces_detected_count} face(s) successfully masked."
-        except Exception as cv_err:
-            # Fallback if cascade fails to initialize in local environment
-            print(f"OpenCV Cascade warning: {cv_err}, falling back to noise perturbation.")
-            img_float = original_array.astype(np.float32)
-            noise = np.random.normal(loc=0.0, scale=10.0 * noise_scale_factor, size=(h, w, c))
-            shielded_array = np.clip(img_float + noise, 0, 255).astype(np.uint8)
-            metrics_summary = "Targeted Engine Fallback: Applied Adversarial Noise."
-    else:
-        # Global Adversarial Noise Shield Mode
-        img_float = original_array.astype(np.float32)
-        fine_noise = np.random.normal(loc=0.0, scale=10.0 * noise_scale_factor, size=(h, w, c))
-        
-        coarse_small = np.random.normal(loc=0.0, scale=8.0 * noise_scale_factor, size=(h // 4 or 1, w // 4 or 1, c))
-        coarse_img = Image.fromarray(np.clip(coarse_small, 0, 255).astype(np.uint8))
-        coarse_noise = np.array(coarse_img.resize((w, h), Image.Resampling.BILINEAR), dtype=np.float32)
-        
-        combined_noise = fine_noise + coarse_noise
-        shielded_array = np.clip(img_float + combined_noise, 0, 255).astype(np.uint8)
-        metrics_summary = "Global Adversarial Noise Injection & EXIF Sanitization Applied."
+            del gray
 
-    # Compute quantitative PSNR score
+            for (x, y, fw, fh) in faces:
+                if _pixelate_region(shielded_array, x, y, fw, fh, block_divisor=10):
+                    faces_masked += 1
+            summary_parts.append(f"Targeted Redaction: {faces_masked} face(s) masked")
+        except Exception as cv_err:
+            noise = np.random.normal(loc=0.0, scale=10.0 * noise_scale_factor, size=(h, w, c)).astype(np.float32)
+            shielded_array = np.clip(shielded_array.astype(np.float32) + noise, 0, 255).astype(np.uint8)
+            del noise
+            summary_parts.append(f"Targeted Fallback: Adversarial Noise Applied ({cv_err})")
+    else:
+        img_float = shielded_array.astype(np.float32)
+        fine_noise = np.random.normal(loc=0.0, scale=10.0 * noise_scale_factor, size=(h, w, c)).astype(np.float32)
+        img_float += fine_noise
+        del fine_noise
+
+        coarse_small = np.random.normal(
+            loc=0.0, scale=8.0 * noise_scale_factor, size=(max(1, h // 4), max(1, w // 4), c)
+        ).astype(np.float32)
+        coarse_noise = cv2.resize(coarse_small, (w, h), interpolation=cv2.INTER_LINEAR)
+        del coarse_small
+
+        img_float += coarse_noise
+        del coarse_noise
+
+        shielded_array = np.clip(img_float, 0, 255).astype(np.uint8)
+        del img_float
+        summary_parts.append("Global Adversarial Noise Shield Applied")
+
+    if plate_privacy:
+        plates_masked, plate_note = _mask_license_plates(shielded_array)
+        summary_parts.append(plate_note)
+
+    if ocr_redaction:
+        ocr_masked, ocr_note = _redact_sensitive_text(shielded_array)
+        summary_parts.append(ocr_note)
+
     psnr_score = calculate_psnr(original_array, shielded_array)
-    
-    # Save protected image
+    del original_array
+
     shielded_img = Image.fromarray(shielded_array, mode="RGB")
+    del shielded_array
     shielded_img.save(output_path, "JPEG", quality=92, optimize=True)
-    
-    return psnr_score, metrics_summary
+
+    exif_stripped = len(shielded_img.getexif()) == 0
+    shielded_img.close()
+    summary_parts.append(f"EXIF Stripped: {'Yes' if exif_stripped else 'No'}")
+
+    verification_meta = {
+        "mode": mode,
+        "faces_masked": faces_masked,
+        "plates_masked": plates_masked,
+        "ocr_masked": ocr_masked,
+        "exif_stripped": exif_stripped,
+    }
+    return psnr_score, " | ".join(summary_parts), verification_meta

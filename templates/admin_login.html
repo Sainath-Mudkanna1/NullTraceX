@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NullTraceX | Admin Login</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #070a12;
+            color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .card {
+            width: 100%;
+            max-width: 400px;
+            background: #0e1422;
+            border: 1px solid #1e2638;
+            border-radius: 14px;
+            padding: 28px;
+        }
+        h2 { margin: 0 0 8px 0; color: #ffffff; font-size: 1.35rem; }
+        p { margin: 0 0 18px 0; color: #9ca3af; font-size: 0.9rem; }
+        label { display: block; margin-bottom: 8px; font-size: 0.88rem; color: #cbd5e1; }
+        input[type="password"] {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #1e2638;
+            background: #070a12;
+            color: #f3f4f6;
+            margin-bottom: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 8px;
+            background: #3b82f6;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .flash {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>🔒 Admin Telemetry Access</h2>
+        <p>Authenticate to view or export NullTraceX logs.</p>
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+        <form method="post" action="{{ url_for('admin_login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="admin_key">Administrator Key</label>
+            <input id="admin_key" type="password" name="admin_key" required autocomplete="off">
+            <button type="submit">Sign In</button>
+        </form>
+    </div>
+</body>
+</html>
