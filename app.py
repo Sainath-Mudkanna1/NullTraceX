@@ -5,14 +5,16 @@ import time
 import uuid
 import csv
 import gc
+import threading
 from collections import defaultdict, deque
 from functools import wraps
-from datetime import datetime
+from datetime import datetime, timedelta
 from flask import (
     Flask, request, session, render_template,
     send_from_directory, flash, redirect, url_for, abort, make_response
 )
 from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.middleware.proxy_fix import ProxyFix
 from PIL import Image, UnidentifiedImageError
 from shield_engine import apply_nulltracex_shield
 
@@ -20,10 +22,14 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-only-change-in-production")
 ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY", "dev-only-admin-key")
 
+if os.environ.get("RENDER") or os.environ.get("TRUST_PROXY") == "1":
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
+
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("RENDER") is not None,
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
 )
 
 # Cap Pillow pixel count to mitigate decompression bombs
@@ -48,10 +54,12 @@ MAX_FILES_PER_DIR = 60
 
 LOG_HEADERS = ["Timestamp", "IP_Address", "Original_Filename", "File_Size_KB", "Mode", "PSNR", "Status"]
 SAFE_ASSET_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
+STATE_LOCK = threading.Lock()
 
-if not os.path.exists(LOG_FILE):
-    with open(LOG_FILE, mode="w", newline="", encoding="utf-8") as f:
-        csv.writer(f).writerow(LOG_HEADERS)
+with STATE_LOCK:
+    if not os.path.exists(LOG_FILE):
+        with open(LOG_FILE, mode="w", newline="", encoding="utf-8") as f:
+            csv.writer(f).writerow(LOG_HEADERS)
 
 
 # --- Lightweight In-Memory Rate Limiter (Single-Worker Friendly) ---
@@ -60,13 +68,14 @@ _RATE_BUCKETS = defaultdict(deque)
 
 def is_rate_limited(bucket_key, max_requests, window_seconds):
     now = time.monotonic()
-    q = _RATE_BUCKETS[bucket_key]
-    while q and (now - q[0]) > window_seconds:
-        q.popleft()
-    if len(q) >= max_requests:
-        return True
-    q.append(now)
-    return False
+    with STATE_LOCK:
+        q = _RATE_BUCKETS[bucket_key]
+        while q and (now - q[0]) > window_seconds:
+            q.popleft()
+        if len(q) >= max_requests:
+            return True
+        q.append(now)
+        return False
 
 
 # --- CSRF Token Helper ---
@@ -99,28 +108,29 @@ def cleanup_directory(folder_path, ttl_seconds=FILE_TTL_SECONDS, max_files=MAX_F
     """Prunes expired files by TTL and enforces a maximum file count per folder."""
     if not os.path.isdir(folder_path):
         return
-    now = time.time()
-    entries = []
-    for name in os.listdir(folder_path):
-        full_path = os.path.join(folder_path, name)
-        if not os.path.isfile(full_path):
-            continue
-        try:
-            mtime = os.path.getmtime(full_path)
-            if (now - mtime) > ttl_seconds:
-                os.remove(full_path)
-            else:
-                entries.append((mtime, full_path))
-        except OSError:
-            pass
-
-    if len(entries) > max_files:
-        entries.sort(key=lambda item: item[0])
-        for _, old_path in entries[: len(entries) - max_files]:
+    with STATE_LOCK:
+        now = time.time()
+        entries = []
+        for name in os.listdir(folder_path):
+            full_path = os.path.join(folder_path, name)
+            if not os.path.isfile(full_path):
+                continue
             try:
-                os.remove(old_path)
+                mtime = os.path.getmtime(full_path)
+                if (now - mtime) > ttl_seconds:
+                    os.remove(full_path)
+                else:
+                    entries.append((mtime, full_path))
             except OSError:
                 pass
+
+        if len(entries) > max_files:
+            entries.sort(key=lambda item: item[0])
+            for _, old_path in entries[: len(entries) - max_files]:
+                try:
+                    os.remove(old_path)
+                except OSError:
+                    pass
 
 
 def _sanitize_csv_cell(value):
@@ -132,22 +142,23 @@ def _sanitize_csv_cell(value):
 
 def log_user_activity(ip_address, filename, file_size_kb, mode, psnr, status="SUCCESS"):
     try:
-        os.makedirs(LOG_FOLDER, exist_ok=True)
-        file_exists = os.path.exists(LOG_FILE)
-        with open(LOG_FILE, mode="a", newline="", encoding="utf-8") as f:
-            writer = csv.writer(f)
-            if not file_exists:
-                writer.writerow(LOG_HEADERS)
-            timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            writer.writerow([
-                _sanitize_csv_cell(timestamp),
-                _sanitize_csv_cell(ip_address or "unknown"),
-                _sanitize_csv_cell(filename),
-                round(float(file_size_kb), 2),
-                _sanitize_csv_cell(mode),
-                _sanitize_csv_cell(psnr),
-                _sanitize_csv_cell(status),
-            ])
+        with STATE_LOCK:
+            os.makedirs(LOG_FOLDER, exist_ok=True)
+            file_exists = os.path.exists(LOG_FILE)
+            with open(LOG_FILE, mode="a", newline="", encoding="utf-8") as f:
+                writer = csv.writer(f)
+                if not file_exists:
+                    writer.writerow(LOG_HEADERS)
+                timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                writer.writerow([
+                    _sanitize_csv_cell(timestamp),
+                    _sanitize_csv_cell(ip_address or "unknown"),
+                    _sanitize_csv_cell(filename),
+                    round(float(file_size_kb), 2),
+                    _sanitize_csv_cell(mode),
+                    _sanitize_csv_cell(psnr),
+                    _sanitize_csv_cell(status),
+                ])
     except Exception as e:
         print(f"Logging error: {e}")
 
@@ -348,6 +359,7 @@ def admin_login():
         provided_key = request.form.get("admin_key", "")
         if hmac.compare_digest(provided_key, ADMIN_SECRET_KEY):
             session.clear()
+            session.permanent = True
             session["is_admin"] = True
             session["_csrf_token"] = uuid.uuid4().hex
             return redirect(url_for("view_private_logs"))
@@ -370,11 +382,12 @@ def admin_logout():
 def view_private_logs():
     logs = []
     headers = []
-    if os.path.exists(LOG_FILE):
-        with open(LOG_FILE, mode="r", encoding="utf-8") as f:
-            reader = csv.reader(f)
-            headers = next(reader, [])
-            logs = list(reader)
+    with STATE_LOCK:
+        if os.path.exists(LOG_FILE):
+            with open(LOG_FILE, mode="r", encoding="utf-8") as f:
+                reader = csv.reader(f)
+                headers = next(reader, [])
+                logs = list(reader)
 
     return render_template("logs.html", headers=headers, logs=logs)
 
@@ -382,7 +395,8 @@ def view_private_logs():
 @app.route("/admin/download-logs")
 @admin_required
 def download_admin_logs():
-    return send_from_directory(LOG_FOLDER, "usage_logs.csv", as_attachment=True)
+    with STATE_LOCK:
+        return send_from_directory(LOG_FOLDER, "usage_logs.csv", as_attachment=True)
 
 
 if __name__ == "__main__":

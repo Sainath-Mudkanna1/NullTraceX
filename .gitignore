@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Runtime uploads, outputs, and logs
+uploads/*
+!uploads/.gitkeep
+outputs/*
+!outputs/.gitkeep
+logs/*.csv
+!logs/.gitkeep
+
+# Local environment / sample artifacts
+.env
+sample_nulltracex_test.png

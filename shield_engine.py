@@ -1,3 +1,4 @@
+import gc
 import os
 import re
 import cv2
@@ -11,15 +12,34 @@ except ImportError:
     HAS_TESSERACT = False
 
 
+RSS_SOFT_LIMIT_MB = 380.0
+MAX_OCR_DIMENSION = 960
+
 SENSITIVE_PATTERNS = [
     re.compile(r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b"),
     re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"),
     re.compile(r"\b(?:\+?\d{1,3}[\s-]?)?\d{10}\b"),
     re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b"),
     re.compile(r"\b\d{2}[/-]\d{2}[/-]\d{4}\b"),
+    re.compile(r"\b(?:REF|ID|DOC|ACCT|POLICY)[-:\s#]*[A-Z0-9-]{4,}\b", re.IGNORECASE),
 ]
 
-SENSITIVE_KEYWORDS = {"DOB", "YOB", "ID", "NO", "NUMBER", "CARD", "LICENSE", "LICENCE", "ADDRESS"}
+SENSITIVE_KEYWORDS = {
+    "DOB", "YOB", "ID", "NO", "NUMBER", "CARD", "LICENSE", "LICENCE",
+    "ADDRESS", "REF", "REFERENCE", "SYNTHETIC", "RECORD", "STATUS"
+}
+
+
+def get_process_rss_mb():
+    """Returns current Linux process RSS in MB, or 0.0 when unavailable."""
+    try:
+        with open("/proc/self/status", "r", encoding="utf-8") as status_file:
+            for line in status_file:
+                if line.startswith("VmRSS:"):
+                    return round(int(line.split()[1]) / 1024.0, 2)
+    except OSError:
+        pass
+    return 0.0
 
 
 def calculate_psnr(original_array, shielded_array):
@@ -54,6 +74,28 @@ def _pixelate_region(arr, x, y, w_box, h_box, block_divisor=9):
     return True
 
 
+def _apply_frequency_perturbation(arr, x, y, w_box, h_box, scale_factor=1.0):
+    """Applies high-frequency checkerboard/gradient micro-perturbation inside a target box."""
+    h, w, c = arr.shape
+    x1 = max(0, int(x))
+    y1 = max(0, int(y))
+    x2 = min(w, int(x + w_box))
+    y2 = min(h, int(y + h_box))
+    if x2 <= x1 or y2 <= y1:
+        return False
+
+    bh, bw = y2 - y1, x2 - x1
+    yy, xx = np.mgrid[0:bh, 0:bw]
+    checker = np.where(((xx + yy) % 2) == 0, 1.0, -1.0).astype(np.float32)
+    hf_noise = np.random.normal(loc=0.0, scale=6.0 * scale_factor, size=(bh, bw, c)).astype(np.float32)
+    hf_noise += checker[:, :, None] * (3.5 * scale_factor)
+
+    region_f = arr[y1:y2, x1:x2].astype(np.float32) + hf_noise
+    arr[y1:y2, x1:x2] = np.clip(region_f, 0, 255).astype(np.uint8)
+    del yy, xx, checker, hf_noise, region_f
+    return True
+
+
 def _mask_license_plates(arr):
     """Detects candidate license plates and pixelates them. Returns (masked_count, status_note)."""
     cascade_path = cv2.data.haarcascades + "haarcascade_russian_plate_number.xml"
@@ -64,14 +106,18 @@ def _mask_license_plates(arr):
     if plate_cascade.empty():
         return 0, "Plate Shield: cascade failed to load (0 masked)"
 
+    img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
     plates = plate_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4, minSize=(40, 15))
     del gray
 
     masked_count = 0
     for (x, y, pw, ph) in plates:
-        pad_x = int(pw * 0.08)
-        pad_y = int(ph * 0.12)
+        # Guard against oversized false-positive boxes that spill into adjacent cards
+        if pw > img_w * 0.65 or ph > img_h * 0.35:
+            continue
+        pad_x = int(pw * 0.04)
+        pad_y = int(ph * 0.06)
         if _pixelate_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, block_divisor=8):
             masked_count += 1
 
@@ -89,19 +135,42 @@ def _is_sensitive_token(text):
 
 
 def _redact_sensitive_text(arr):
-    """Runs OCR if available, filters sensitive tokens, and masks matching boxes."""
+    """Runs OCR if available and within RSS budget, filters sensitive tokens, and masks boxes."""
     if not HAS_TESSERACT:
         return 0, "OCR Redaction: pytesseract not installed (0 auto-redacted)"
 
+    rss_now = get_process_rss_mb()
+    if rss_now > RSS_SOFT_LIMIT_MB:
+        return 0, f"OCR Redaction skipped under 512MB RAM guard (RSS {rss_now:.0f} MB)"
+
+    ocr_view = None
     try:
+        orig_h, orig_w, _ = arr.shape
+        scale = min(1.0, MAX_OCR_DIMENSION / float(max(orig_w, orig_h)))
+        work_w = max(1, int(orig_w * scale))
+        work_h = max(1, int(orig_h * scale))
+
         gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
         clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
         enhanced = clahe.apply(gray)
         del gray, clahe
 
-        data = pytesseract.image_to_data(enhanced, output_type=pytesseract.Output.DICT)
-        del enhanced
+        ocr_view = (
+            cv2.resize(enhanced, (work_w, work_h), interpolation=cv2.INTER_AREA)
+            if scale < 1.0
+            else enhanced
+        )
+        if scale < 1.0:
+            del enhanced
 
+        data = pytesseract.image_to_data(
+            ocr_view,
+            output_type=pytesseract.Output.DICT,
+            config="--oem 1 --psm 6",
+        )
+
+        inv_x = orig_w / float(work_w)
+        inv_y = orig_h / float(work_h)
         masked_count = 0
         n_boxes = len(data.get("text", []))
 
@@ -110,7 +179,11 @@ def _redact_sensitive_text(arr):
             if not _is_sensitive_token(token):
                 continue
 
-            x, y, w_box, h_box = data["left"][i], data["top"][i], data["width"][i], data["height"][i]
+            x = int(data["left"][i] * inv_x)
+            y = int(data["top"][i] * inv_y)
+            w_box = int(data["width"][i] * inv_x)
+            h_box = int(data["height"][i] * inv_y)
+
             pad_x = max(4, int(w_box * 0.12))
             pad_y = max(4, int(h_box * 0.20))
             if _pixelate_region(arr, x - pad_x, y - pad_y, w_box + 2 * pad_x, h_box + 2 * pad_y, block_divisor=7):
@@ -118,7 +191,11 @@ def _redact_sensitive_text(arr):
 
         return masked_count, f"OCR Redaction: {masked_count} sensitive region(s) masked"
     except Exception as ocr_err:
-        return 0, f"OCR Redaction skipped ({ocr_err})"
+        return 0, f"OCR Redaction skipped ({type(ocr_err).__name__}: {ocr_err})"
+    finally:
+        if ocr_view is not None:
+            del ocr_view
+        gc.collect()
 
 
 def apply_nulltracex_shield(
@@ -146,6 +223,8 @@ def apply_nulltracex_shield(
     faces_masked = 0
     plates_masked = 0
     ocr_masked = 0
+    plate_note = "Plate Shield: disabled"
+    ocr_note = "OCR Redaction: disabled"
 
     if mode == "targeted":
         try:
@@ -156,7 +235,11 @@ def apply_nulltracex_shield(
             del gray
 
             for (x, y, fw, fh) in faces:
-                if _pixelate_region(shielded_array, x, y, fw, fh, block_divisor=10):
+                pixelated = _pixelate_region(shielded_array, x, y, fw, fh, block_divisor=10)
+                perturbed = _apply_frequency_perturbation(
+                    shielded_array, x, y, fw, fh, scale_factor=noise_scale_factor
+                )
+                if pixelated or perturbed:
                     faces_masked += 1
             summary_parts.append(f"Targeted Redaction: {faces_masked} face(s) masked")
         except Exception as cv_err:
@@ -200,6 +283,7 @@ def apply_nulltracex_shield(
 
     exif_stripped = len(shielded_img.getexif()) == 0
     shielded_img.close()
+    gc.collect()
     summary_parts.append(f"EXIF Stripped: {'Yes' if exif_stripped else 'No'}")
 
     verification_meta = {
@@ -208,5 +292,8 @@ def apply_nulltracex_shield(
         "plates_masked": plates_masked,
         "ocr_masked": ocr_masked,
         "exif_stripped": exif_stripped,
+        "plate_status": plate_note,
+        "ocr_status": ocr_note,
+        "rss_mb_after": get_process_rss_mb(),
     }
     return psnr_score, " | ".join(summary_parts), verification_meta
