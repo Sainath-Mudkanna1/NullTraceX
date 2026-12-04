@@ -519,8 +519,10 @@
     {% endif %}
 </div>
 
+<script id="scanned-sensors-data" type="application/json">{{ (detected_sensors or []) | tojson }}</script>
 <script>
-    let scannedSensorsData = {{ (detected_sensors or []) | tojson }};
+    const scannedSensorsDataEl = document.getElementById('scanned-sensors-data');
+    let scannedSensorsData = scannedSensorsDataEl ? JSON.parse(scannedSensorsDataEl.textContent || '[]') : [];
 
     function switchTab(tabName, btnEl) {
         document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
