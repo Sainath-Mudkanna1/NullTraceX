@@ -12,6 +12,7 @@ uploads/*
 outputs/*
 !outputs/.gitkeep
 logs/*.csv
+logs/*.json
 !logs/.gitkeep
 
 # Local environment / sample artifacts

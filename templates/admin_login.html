@@ -19,47 +19,106 @@
         }
         .card {
             width: 100%;
-            max-width: 400px;
+            max-width: 410px;
             background: #0e1422;
             border: 1px solid #1e2638;
             border-radius: 14px;
             padding: 28px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+        }
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .brand-row img {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            border-radius: 6px;
+        }
+        .brand-tag {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #60a5fa;
+            letter-spacing: 0.3px;
         }
         h2 { margin: 0 0 8px 0; color: #ffffff; font-size: 1.35rem; }
-        p { margin: 0 0 18px 0; color: #9ca3af; font-size: 0.9rem; }
-        label { display: block; margin-bottom: 8px; font-size: 0.88rem; color: #cbd5e1; }
-        input[type="password"] {
+        p { margin: 0 0 18px 0; color: #9ca3af; font-size: 0.9rem; line-height: 1.45; }
+        label { display: block; margin-bottom: 8px; font-size: 0.88rem; color: #cbd5e1; font-weight: 500; }
+        .key-wrap {
+            position: relative;
+            margin-bottom: 16px;
+        }
+        input[type="password"], input[type="text"] {
             width: 100%;
-            padding: 10px 12px;
+            padding: 10px 64px 10px 12px;
             border-radius: 8px;
             border: 1px solid #1e2638;
             background: #070a12;
             color: #f3f4f6;
-            margin-bottom: 16px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s ease;
         }
-        button {
+        input[type="password"]:focus, input[type="text"]:focus {
+            border-color: #3b82f6;
+        }
+        .toggle-key-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #131b2e;
+            color: #93c5fd;
+            border: 1px solid #1e2638;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .toggle-key-btn:hover { background: #1e293b; }
+        button.submit-btn {
             width: 100%;
             padding: 11px;
             border: none;
             border-radius: 8px;
             background: #3b82f6;
             color: #fff;
+            font-size: 0.95rem;
             font-weight: 600;
             cursor: pointer;
+            transition: background 0.2s ease;
         }
+        button.submit-btn:hover { background: #2563eb; }
         .flash {
             background: rgba(239, 68, 68, 0.15);
             border: 1px solid #ef4444;
             color: #fca5a5;
-            padding: 10px;
+            padding: 10px 12px;
             border-radius: 8px;
             margin-bottom: 14px;
             font-size: 0.85rem;
         }
+        .footer-link {
+            display: block;
+            text-align: center;
+            margin-top: 16px;
+            font-size: 0.84rem;
+            color: #9ca3af;
+            text-decoration: none;
+        }
+        .footer-link:hover { color: #60a5fa; }
     </style>
 </head>
 <body>
     <div class="card">
+        <div class="brand-row">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="NullTraceX Logo" onerror="this.style.display='none'">
+            <span class="brand-tag">NullTraceX</span>
+        </div>
         <h2>🔒 Admin Telemetry Access</h2>
         <p>Authenticate to view or export NullTraceX logs.</p>
         {% with messages = get_flashed_messages() %}
@@ -72,9 +131,24 @@
         <form method="post" action="{{ url_for('admin_login') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label for="admin_key">Administrator Key</label>
-            <input id="admin_key" type="password" name="admin_key" required autocomplete="off">
-            <button type="submit">Sign In</button>
+            <div class="key-wrap">
+                <input id="admin_key" type="password" name="admin_key" required autocomplete="off" autofocus>
+                <button type="button" class="toggle-key-btn" id="toggleKeyBtn" onclick="toggleAdminKey()">Show</button>
+            </div>
+            <button type="submit" class="submit-btn">Sign In</button>
         </form>
+        <a class="footer-link" href="{{ url_for('index') }}">← Back to NullTraceX Studio</a>
     </div>
+
+    <script>
+        function toggleAdminKey() {
+            const input = document.getElementById('admin_key');
+            const btn = document.getElementById('toggleKeyBtn');
+            if (!input || !btn) return;
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            btn.textContent = isPassword ? 'Hide' : 'Show';
+        }
+    </script>
 </body>
 </html>

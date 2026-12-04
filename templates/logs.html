@@ -25,8 +25,9 @@
             display: flex;
             gap: 10px;
             align-items: center;
+            flex-wrap: wrap;
         }
-        .btn-link, .btn-logout {
+        .btn-link, .btn-secondary, .btn-logout {
             padding: 8px 14px;
             border-radius: 6px;
             font-size: 0.85rem;
@@ -36,9 +37,68 @@
             border: 1px solid #30363d;
         }
         .btn-link { background: #1f6feb; color: #ffffff; border-color: #1f6feb; }
+        .btn-secondary { background: #161b22; color: #58a6ff; }
         .btn-logout { background: #21262d; color: #c9d1d9; }
+        .btn-link:hover, .btn-secondary:hover, .btn-logout:hover { opacity: 0.9; }
         h2 { color: #58a6ff; margin: 0 0 4px 0; }
         p { color: #8b949e; font-size: 0.9rem; margin: 0; }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+            background: #161b22;
+        }
+        .stats {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            font-size: 0.84rem;
+            color: #8b949e;
+        }
+        .stats strong { color: #c9d1d9; }
+        .filter-box {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .filter-box input, .filter-box select {
+            background: #0d1117;
+            color: #c9d1d9;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 0.84rem;
+            outline: none;
+        }
+        .filter-box input:focus, .filter-box select:focus {
+            border-color: #58a6ff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+        }
+        .badge-success {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+        .badge-fail {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+
         .table-wrap {
             overflow-x: auto;
             margin-top: 14px;
@@ -71,6 +131,7 @@
             <p>Server processing metrics, client IP activity, PSNR scores, and execution status.</p>
         </div>
         <div class="actions">
+            <a class="btn-secondary" href="{{ url_for('index') }}">Back to Studio</a>
             <a class="btn-link" href="{{ url_for('download_admin_logs') }}">Download CSV</a>
             <form method="post" action="{{ url_for('admin_logout') }}" style="margin:0;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -79,8 +140,25 @@
         </div>
     </div>
 
+    <div class="toolbar">
+        <div class="stats">
+            <span>Total Entries: <strong id="totalCount">{{ logs|length }}</strong></span>
+            <span>Shown: <strong id="shownCount">{{ logs|length }}</strong></span>
+            <span>Success: <strong id="successCount">0</strong></span>
+            <span>Failed: <strong id="failedCount">0</strong></span>
+        </div>
+        <div class="filter-box">
+            <select id="statusFilter" onchange="applyLogFilters()">
+                <option value="ALL">All Statuses</option>
+                <option value="SUCCESS">SUCCESS</option>
+                <option value="FAILED">FAILED</option>
+            </select>
+            <input type="text" id="searchInput" placeholder="Filter by IP, file, mode..." oninput="applyLogFilters()">
+        </div>
+    </div>
+
     <div class="table-wrap">
-        <table>
+        <table id="logsTable">
             <thead>
                 <tr>
                     {% for col in headers %}
@@ -91,9 +169,17 @@
             <tbody>
                 {% if logs %}
                     {% for row in logs %}
-                    <tr>
+                    <tr class="log-row">
                         {% for cell in row %}
-                        <td>{{ cell }}</td>
+                        <td>
+                            {% if loop.index0 == (row|length - 1) and 'SUCCESS' in (cell|string) %}
+                                <span class="badge badge-success">{{ cell }}</span>
+                            {% elif loop.index0 == (row|length - 1) and 'FAILED' in (cell|string) %}
+                                <span class="badge badge-fail">{{ cell }}</span>
+                            {% else %}
+                                {{ cell }}
+                            {% endif %}
+                        </td>
                         {% endfor %}
                     </tr>
                     {% endfor %}
@@ -105,5 +191,53 @@
             </tbody>
         </table>
     </div>
+
+    <script>
+        function updateSummaryCounts() {
+            const rows = document.querySelectorAll('#logsTable tbody tr.log-row');
+            let total = rows.length;
+            let shown = 0;
+            let success = 0;
+            let failed = 0;
+
+            rows.forEach(row => {
+                const text = row.textContent || '';
+                const isSuccess = text.includes('SUCCESS');
+                const isFailed = text.includes('FAILED');
+                if (isSuccess) success++;
+                if (isFailed) failed++;
+                if (row.style.display !== 'none') shown++;
+            });
+
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('shownCount').textContent = shown;
+            document.getElementById('successCount').textContent = success;
+            document.getElementById('failedCount').textContent = failed;
+        }
+
+        function applyLogFilters() {
+            const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+            const status = document.getElementById('statusFilter').value;
+            const rows = document.querySelectorAll('#logsTable tbody tr.log-row');
+
+            rows.forEach(row => {
+                const rowText = (row.textContent || '').toLowerCase();
+                const matchesQuery = !query || rowText.includes(query);
+                let matchesStatus = true;
+
+                if (status === 'SUCCESS') {
+                    matchesStatus = rowText.includes('success');
+                } else if (status === 'FAILED') {
+                    matchesStatus = rowText.includes('failed');
+                }
+
+                row.style.display = (matchesQuery && matchesStatus) ? '' : 'none';
+            });
+
+            updateSummaryCounts();
+        }
+
+        window.addEventListener('DOMContentLoaded', updateSummaryCounts);
+    </script>
 </body>
 </html>

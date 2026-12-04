@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
+
     <!-- Primary SEO Meta Tags for Google Discovery -->
-    <title>NullTraceX | Edge-AI Biometric Privacy & Image Sanitization Suite</title>
-    <meta name="title" content="NullTraceX | Edge-AI Biometric Privacy & Image Sanitization Suite">
-    <meta name="description" content="NullTraceX is an advanced edge-AI privacy studio that protects your personal photos from AI facial recognition scrapers, strips hidden EXIF GPS location data, and redacts sensitive ID text instantly.">
-    <meta name="keywords" content="face scraping protection, EXIF metadata remover, AI privacy shield, edge AI privacy, DPDP compliance tool, blur faces online, adversarial noise image protection, OCR text redaction, secure photo sharing">
+    <title>NullTraceX — Make Your Photos Invisible to AI Scrapers & OCR</title>
+    <meta name="title" content="NullTraceX — Make Your Photos Invisible to AI Scrapers & OCR">
+    <meta name="description" content="Share photos online without giving AI unrestricted access to your face, phone number, ID, or GPS location. NullTraceX keeps photos natural to humans while scrambling AI vision—try it free in seconds.">
+    <meta name="keywords" content="stop AI reading photos, hide phone number in photo, AI privacy shield, remove EXIF GPS location, anti facial recognition filter, OCR text redaction, NullTraceX">
     <link rel="canonical" href="https://nulltracex.onrender.com/">
 
     <!-- Google Search Console Verification Meta Tag -->
@@ -17,8 +17,8 @@
     <!-- Open Graph Social Media Preview Tags -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://nulltracex.onrender.com/">
-    <meta property="og:title" content="NullTraceX | Edge-AI Biometric Privacy Suite">
-    <meta property="og:description" content="Protect your photos from AI face scrapers and erase hidden tracking data instantly with edge-AI privacy processing.">
+    <meta property="og:title" content="NullTraceX — Let People See Your Photo. Stop AI From Reading It.">
+    <meta property="og:description" content="Auto-scan faces, phone numbers, IDs, and GPS metadata in any photo. Shield or redact what you choose in seconds—zero data stored.">
 
     <style>
         :root {
@@ -140,6 +140,13 @@
 
         .upload-card:hover { border-color: var(--accent); }
 
+        .upload-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
         .custom-file-upload {
             display: inline-flex;
             align-items: center;
@@ -147,7 +154,7 @@
             background: #1e293b;
             color: #60a5fa;
             border: 1px solid var(--card-border);
-            padding: 12px 24px;
+            padding: 12px 22px;
             border-radius: 8px;
             cursor: pointer;
             font-weight: 600;
@@ -156,6 +163,20 @@
         }
 
         .custom-file-upload:hover { background: #334155; }
+
+        .scan-btn {
+            background: #132238;
+            color: #93c5fd;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            padding: 12px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.92rem;
+            transition: background 0.2s ease;
+        }
+
+        .scan-btn:hover { background: #1d3557; }
 
         .controls-group {
             margin-top: 16px;
@@ -183,6 +204,60 @@
             border-radius: 6px;
             outline: none;
             font-size: 0.95rem;
+        }
+
+        .sensor-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .sensor-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: #090d18;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+
+        .sensor-toggle {
+            display: flex !important;
+            align-items: center;
+            gap: 10px;
+            margin: 0 !important;
+            cursor: pointer;
+            color: var(--text-main) !important;
+            font-weight: 500 !important;
+            flex: 1;
+        }
+
+        .sensor-toggle input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .sensor-badge {
+            font-size: 0.76rem;
+            color: #93c5fd;
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            padding: 2px 7px;
+            border-radius: 999px;
+            margin-left: 6px;
+        }
+
+        .sensor-mode-select {
+            width: auto !important;
+            min-width: 125px;
+            padding: 6px 10px !important;
+            font-size: 0.85rem !important;
         }
 
         .checkbox-group {
@@ -295,16 +370,6 @@
             font-size: 0.9rem;
         }
 
-        .batch-notice {
-            background: rgba(16, 185, 129, 0.15);
-            border: 1px solid var(--success);
-            color: #6ee7b7;
-            padding: 10px;
-            border-radius: 8px;
-            margin-bottom: 16px;
-            text-align: center;
-            font-size: 0.88rem;
-        }
         .info-box h4 { color: var(--accent); margin-top: 0; }
         .info-box p, .info-box li { font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; }
     </style>
@@ -318,14 +383,14 @@
 
     <div class="header">
         <h1>NullTraceX</h1>
-        <p>Edge-AI Biometric Privacy & Image Sanitization Suite</p>
+        <p>Let People See Your Photo. Stop AI From Reading It.</p>
     </div>
 
     <div class="welcome-banner">
-        <span>👋</span>
+        <span>🛡️</span>
         <div>
-            <h3>New to NullTraceX? Here's how it works:</h3>
-            <p>1. Select up to 5 photos. 2. Choose your protection engine & compliance modules. 3. Run the shield to strip metadata, scramble recognition cues, and redact selected text or plate regions.</p>
+            <h3>Looks normal to human eyes. Scrambled for AI scanners.</h3>
+            <p>1. Upload <strong>1 photo</strong>. 2. Auto-scan every face, number, ID, or plate inside it and pick what to protect. 3. Download a metadata-free image ready to share—nothing is stored or used for AI training.</p>
         </div>
     </div>
 
@@ -342,25 +407,55 @@
       {% endif %}
     {% endwith %}
 
-    {% if batch_notice %}
-    <div class="batch-notice">{{ batch_notice }}</div>
-    {% endif %}
-
     <div id="visual-tab" class="tab-content active">
-        <form action="/shield" method="post" enctype="multipart/form-data">
+        <form id="shieldForm" action="/shield" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" id="selectedSensorsInput" name="selected_sensors" value="[]">
+
             <div class="upload-card">
-                <label for="file-upload" class="custom-file-upload">
-                    📁 Select Image Assets (Batch up to 5 photos)
-                </label>
-                <input id="file-upload" type="file" name="file" accept="image/*" multiple onchange="inspectFiles(this)" style="display:none;">
-                <div id="file-name" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 10px;">No files chosen (Ready for shield processing)</div>
+                <div class="upload-actions">
+                    <label for="file-upload" class="custom-file-upload">
+                        📁 Select 1 Photo
+                    </label>
+                    <button type="button" class="scan-btn" id="scanSensorsBtn" onclick="scanUploadedImage()">
+                        🔍 Scan Detected Sensors
+                    </button>
+                </div>
+
+                <input id="file-upload" type="file" name="file" accept="image/*" onchange="inspectSingleFile(this)" style="display:none;">
+                <div id="file-name" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 10px;">No photo chosen (Single-image mode active)</div>
+                <div id="scan-status" style="color: #93c5fd; font-size: 0.84rem; margin-top: 6px;"></div>
+
+                <div class="controls-group" id="sensorSelectionGroup">
+                    <label>Detected Sensors (Stacked One Below Another — Choose What to Protect):</label>
+                    <div id="sensorList" class="sensor-list">
+                        {% if detected_sensors %}
+                            {% for s in detected_sensors %}
+                            <div class="sensor-row" data-index="{{ loop.index0 }}">
+                                <label class="sensor-toggle">
+                                    <input type="checkbox" class="sensor-check" {% if s.selected %}checked{% endif %}>
+                                    <span>{{ s.label }} <span class="sensor-badge">{{ s.type }}</span></span>
+                                </label>
+                                <select class="sensor-mode-select">
+                                    <option value="shield" {% if s.mask_mode == 'shield' %}selected{% endif %}>AI Shield</option>
+                                    <option value="pixelate" {% if s.mask_mode == 'pixelate' %}selected{% endif %}>Pixelate</option>
+                                    <option value="blur" {% if s.mask_mode == 'blur' %}selected{% endif %}>Blur</option>
+                                </select>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div style="color: var(--text-muted); font-size: 0.85rem;">
+                                Select a photo and click <strong>Scan Detected Sensors</strong> (or submit directly) to review and toggle detected faces, text, IDs, and plates one by one.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
 
                 <div class="controls-group">
                     <label for="shield_mode">Choose Protection Engine:</label>
                     <select id="shield_mode" name="shield_mode">
-                        <option value="global">Global Adversarial Noise Shield (Scrambles AI Recognition)</option>
-                        <option value="targeted">Targeted Face Detection & Pixelation</option>
+                        <option value="global" {% if shield_mode == 'global' %}selected{% endif %}>Global Adversarial Noise Shield (Scrambles AI Recognition)</option>
+                        <option value="targeted" {% if shield_mode == 'targeted' %}selected{% endif %}>Targeted Face Detection & Pixelation</option>
                     </select>
                 </div>
 
@@ -384,18 +479,19 @@
 
     <div id="features-tab" class="tab-content">
         <div class="info-box" style="background: #121826; border: 1px solid var(--card-border); padding: 22px; border-radius: 10px;">
-            <h4>🔐 What is NullTraceX?</h4>
-            <p>NullTraceX is an edge-AI privacy studio designed to help protect individuals and organizations against unauthorized biometric harvesting, metadata leakage, and exposed identifiers.</p>
-            
-            <h4 style="margin-top: 18px;">⚙️ Core Technologies</h4>
+            <h4>🛡️ Why NullTraceX Exists</h4>
+            <p>Every time you share a photo online, AI vision scrapers and OCR bots can automatically read faces, phone numbers, ID cards, license plates, and hidden camera GPS coordinates. NullTraceX gives you a fast, visual privacy layer before you hit post.</p>
+
+            <h4 style="margin-top: 18px;">⚡ How It Protects Your Image</h4>
             <ul style="padding-left: 18px; margin-bottom: 10px;">
-                <li><strong>Adversarial Noise Shielding:</strong> Applies multi-scale perturbations across images to disrupt automated recognition while keeping visual distortion controlled.</li>
-                <li><strong>Metadata Sanitization:</strong> Re-encodes outputs without preserving embedded EXIF tags.</li>
-                <li><strong>OCR & Plate Redaction:</strong> Detects candidate sensitive text patterns and license plate regions for pixelation when enabled.</li>
+                <li><strong>Smart Sensor Auto-Scan:</strong> Finds faces, phone numbers, IDs, plates, and text regions across your photo and lists them one below another so you choose what gets hidden.</li>
+                <li><strong>Invisible AI Feature Disruption:</strong> Embeds subtle pixel-level perturbations that disrupt machine recognition while keeping your photo clean and natural for human viewers.</li>
+                <li><strong>Selective Blur, Pixelation & EXIF Wipe:</strong> Mask sensitive details you don't want anyone to see and erase hidden GPS location and device metadata automatically.</li>
+                <li><strong>Zero Storage & Zero Training:</strong> Your images are never saved to a dataset or used to train machine learning models.</li>
             </ul>
 
-            <h4 style="margin-top: 18px;">📊 Quantitative Telemetry</h4>
-            <p style="margin: 0;">Each processed asset reports a Peak Signal-to-Noise Ratio (PSNR) score to quantify reconstruction fidelity alongside verified module execution details.</p>
+            <h4 style="margin-top: 18px;">📊 Verify With Your Own Eyes</h4>
+            <p style="margin: 0;">Drag the live before/after slider and check your PSNR visual fidelity score right after processing to confirm your photo looks great while sensitive regions stay protected.</p>
         </div>
     </div>
 
@@ -411,7 +507,7 @@
 
     <div class="metrics-card">
         <h4>📊 Protection Telemetry & Verification Report</h4>
-        <p>Engine Mode: <strong style="color: var(--accent);">{{ shield_mode.capitalize() }} Shield</strong></p>
+        <p>Engine Mode: <strong style="color: var(--accent);">{{ (shield_mode or 'global').capitalize() }} Shield</strong></p>
         <p style="margin-top: 4px;">Image Fidelity Score (PSNR): <strong style="color: var(--success);">{{ psnr_score }} dB</strong> (Higher = Better Quality)</p>
         <p style="margin-top: 4px;">{{ metrics_summary }}</p>
     </div>
@@ -424,6 +520,8 @@
 </div>
 
 <script>
+    let scannedSensorsData = {{ (detected_sensors or []) | tojson }};
+
     function switchTab(tabName, btnEl) {
         document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
@@ -432,19 +530,125 @@
             btnEl.classList.add('active');
         }
     }
-    
-    function updateSlider(val) { 
-        document.getElementById('slider-val').textContent = val + 'x'; 
+
+    function updateSlider(val) {
+        document.getElementById('slider-val').textContent = val + 'x';
     }
 
-    function inspectFiles(input) {
+    function inspectSingleFile(input) {
         const nameDisplay = document.getElementById('file-name');
-        if (input.files.length > 0) {
-            nameDisplay.innerHTML = `✅ <strong>${input.files.length} asset(s) selected</strong> — Batch queue ready for processing.`;
+        const scanStatus = document.getElementById('scan-status');
+        scannedSensorsData = [];
+        document.getElementById('selectedSensorsInput').value = '[]';
+
+        if (input.files && input.files.length > 0) {
+            const singleFile = input.files[0];
+            nameDisplay.innerHTML = `✅ <strong>${escapeHtml(singleFile.name)}</strong> selected (Single image ready).`;
+            scanStatus.textContent = 'Click "Scan Detected Sensors" to list detected regions one below another.';
         } else {
-            nameDisplay.textContent = 'No files chosen (Ready for shield processing)';
+            nameDisplay.textContent = 'No photo chosen (Single-image mode active)';
+            scanStatus.textContent = '';
         }
     }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function renderSensorChecklist(sensors) {
+        const listEl = document.getElementById('sensorList');
+        listEl.innerHTML = '';
+
+        if (!sensors || sensors.length === 0) {
+            listEl.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem;">No individual sub-regions detected. You can still run the shield or OCR/Plate modules.</div>';
+            return;
+        }
+
+        sensors.forEach((sensor, idx) => {
+            const row = document.createElement('div');
+            row.className = 'sensor-row';
+            row.dataset.index = idx;
+
+            const checkedAttr = sensor.selected !== false ? 'checked' : '';
+            const modeVal = sensor.mask_mode || 'shield';
+
+            row.innerHTML = `
+                <label class="sensor-toggle">
+                    <input type="checkbox" class="sensor-check" ${checkedAttr}>
+                    <span>${escapeHtml(sensor.label || ('Sensor #' + (idx + 1)))} <span class="sensor-badge">${escapeHtml(sensor.type || 'region')}</span></span>
+                </label>
+                <select class="sensor-mode-select">
+                    <option value="shield" ${modeVal === 'shield' ? 'selected' : ''}>AI Shield</option>
+                    <option value="pixelate" ${modeVal === 'pixelate' ? 'selected' : ''}>Pixelate</option>
+                    <option value="blur" ${modeVal === 'blur' ? 'selected' : ''}>Blur</option>
+                </select>
+            `;
+            listEl.appendChild(row);
+        });
+    }
+
+    async function scanUploadedImage() {
+        const input = document.getElementById('file-upload');
+        const scanStatus = document.getElementById('scan-status');
+        const csrfInput = document.querySelector('#shieldForm input[name="csrf_token"]');
+
+        if (!input.files || input.files.length === 0) {
+            scanStatus.textContent = 'Please select 1 photo first.';
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', input.files[0]);
+        if (csrfInput) {
+            formData.append('csrf_token', csrfInput.value);
+        }
+
+        scanStatus.textContent = 'Scanning image sensors...';
+        try {
+            const resp = await fetch('/scan', {
+                method: 'POST',
+                headers: csrfInput ? { 'X-CSRF-Token': csrfInput.value } : {},
+                body: formData
+            });
+            const data = await resp.json();
+            if (!resp.ok || data.error) {
+                scanStatus.textContent = data.error || 'Sensor scan failed.';
+                return;
+            }
+            scannedSensorsData = Array.isArray(data.sensors) ? data.sensors : [];
+            renderSensorChecklist(scannedSensorsData);
+            scanStatus.textContent = `Found ${scannedSensorsData.length} sensor item(s). Toggle your choices below before running the shield.`;
+        } catch (err) {
+            scanStatus.textContent = 'Error connecting to /scan endpoint.';
+        }
+    }
+
+    function serializeChosenSensors() {
+        const rows = document.querySelectorAll('#sensorList .sensor-row');
+        const chosen = [];
+        rows.forEach((row) => {
+            const idx = parseInt(row.dataset.index, 10);
+            const base = scannedSensorsData[idx] || {};
+            const isChecked = row.querySelector('.sensor-check')?.checked ?? true;
+            const mode = row.querySelector('.sensor-mode-select')?.value || 'shield';
+            if (isChecked && base.bbox) {
+                chosen.push({
+                    ...base,
+                    selected: true,
+                    mask_mode: mode
+                });
+            }
+        });
+        document.getElementById('selectedSensorsInput').value = JSON.stringify(chosen);
+    }
+
+    document.getElementById('shieldForm').addEventListener('submit', function () {
+        serializeChosenSensors();
+    });
 
     function syncSliderWidth() {
         const container = document.getElementById('comparisonContainer');
