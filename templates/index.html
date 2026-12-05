@@ -216,7 +216,7 @@
             font-family: inherit;
         }
 
-        /* Sensor list */
+        /* Grouped sensors */
         .sensor-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
         .mini-btn {
             background: #1e293b; color: #7db4ff; border: 1px solid var(--border);
@@ -226,24 +226,45 @@
         .mini-btn:hover { background: #334155; }
         .sensor-count { margin-left: auto; font-size: 0.82rem; color: var(--muted); }
 
-        .sensor-group { margin-bottom: 14px; }
+        .sensor-groups { display: flex; flex-direction: column; gap: 10px; }
+        .sensor-group-card {
+            background: var(--inset); border: 1px solid var(--border);
+            border-radius: 8px; overflow: hidden;
+        }
         .sensor-group-head {
-            display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-            padding: 6px 2px; font-weight: 600; font-size: 0.9rem;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 10px; padding: 10px 12px;
         }
-        .sensor-list { display: flex; flex-direction: column; gap: 8px; }
-        .sensor-row {
-            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-            background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
-        }
-        .sensor-toggle {
+        .group-toggle {
             display: flex; align-items: center; gap: 10px; cursor: pointer;
-            flex: 1; min-width: 180px; font-size: 0.9rem; color: var(--text);
+            flex: 1; min-width: 180px; font-size: 0.92rem; font-weight: 600; color: var(--text);
         }
-        .sensor-toggle input, .checkbox-group input, .sensor-group-head input {
+        .group-actions { display: flex; align-items: center; gap: 8px; }
+        .sensor-mode-select { width: auto; min-width: 120px; padding: 6px 10px; font-size: 0.85rem; }
+        .detail-btn {
+            background: #131b2e; color: var(--muted); border: 1px solid var(--border);
+            border-radius: 6px; padding: 6px 10px; font-size: 0.8rem; font-weight: 600;
+            cursor: pointer; font-family: inherit;
+        }
+        .detail-btn:hover { color: var(--text); border-color: var(--accent); }
+
+        .sensor-sublist {
+            display: none; flex-direction: column; gap: 6px;
+            padding: 8px 12px 12px 38px; border-top: 1px solid var(--border); background: var(--bg);
+        }
+        .sensor-sublist.open { display: flex; }
+        .sensor-subrow {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            font-size: 0.85rem; color: var(--muted); padding: 2px 0;
+        }
+        .sensor-subrow label {
+            display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text);
+        }
+        .sensor-subrow input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+
+        .sensor-toggle input, .checkbox-group input, .group-toggle input {
             width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0;
         }
-        .sensor-mode-select { width: auto; min-width: 125px; padding: 6px 10px; font-size: 0.85rem; }
         .empty-note { color: var(--muted); font-size: 0.9rem; }
 
         .checkbox-group { display: flex; flex-direction: column; gap: 10px; font-size: 0.92rem; }
@@ -382,14 +403,14 @@
                 <div id="scan-status" class="scan-status" role="status" aria-live="polite"></div>
 
                 <div class="controls-group" id="sensorSelectionGroup">
-                    <span class="group-title">What we found in your photo</span>
+                    <span class="group-title">What we found in your photo (grouped by type)</span>
                     <div id="sensorToolbar" class="sensor-toolbar" hidden>
                         <button type="button" class="mini-btn" onclick="setAllSensors(true)">Select all</button>
                         <button type="button" class="mini-btn" onclick="setAllSensors(false)">Select none</button>
                         <span id="sensorCount" class="sensor-count" aria-live="polite"></span>
                     </div>
-                    <div id="sensorList">
-                        <div class="empty-note">Choose a photo and press <strong>Scan my photo</strong>. Faces, text, IDs and plates will show up here. Tick the ones you want to hide.</div>
+                    <div id="sensorList" class="sensor-groups">
+                        <div class="empty-note">Choose a photo and press <strong>Scan my photo</strong>. Faces, text, IDs and plates will be grouped here so you can toggle whole groups fast.</div>
                     </div>
                 </div>
 
@@ -457,7 +478,6 @@
         <strong>Good to know:</strong> Blur and pixelate are the strongest ways to hide something. The noise shield is an extra layer. It can confuse some AI tools, but not all of them.
     </div>
 
-    <!-- Always visible (not hidden in a tab) so people and search engines can read it -->
     <section class="info" id="learn">
         <h2>What can a stranger learn from one photo?</h2>
         <p>More than you think. Before you post, check for these:</p>
@@ -481,7 +501,6 @@
 
         <h3>Your privacy</h3>
         <p>We do not use your photos to train AI. Your photo is only used to make your protected copy.</p>
-        {# NOTE: Only keep the next sentence if your server really deletes temporary files (for example with a cleanup job). #}
         <p>Temporary copies are removed after processing.</p>
     </section>
 
@@ -518,8 +537,26 @@
         scannedSensorsData = [];
     }
 
-    const EMPTY_HTML = '<div class="empty-note">Choose a photo and press <strong>Scan my photo</strong>. Faces, text, IDs and plates will show up here. Tick the ones you want to hide.</div>';
-    const TYPE_NAMES = { face: 'Faces', plate: 'Number plates', text: 'Text', id: 'ID details', phone: 'Phone numbers' };
+    const EMPTY_HTML = '<div class="empty-note">Choose a photo and press <strong>Scan my photo</strong>. Faces, text, IDs and plates will be grouped here so you can toggle whole groups fast.</div>';
+    const CATEGORY_META = {
+        face: { key: 'face', title: 'Faces' },
+        plate: { key: 'plate', title: 'Number plates' },
+        text: { key: 'text', title: 'Text & sensitive details' },
+        id: { key: 'text', title: 'Text & sensitive details' },
+        phone: { key: 'text', title: 'Text & sensitive details' },
+        email: { key: 'text', title: 'Text & sensitive details' }
+    };
+
+    function getCategory(rawType) {
+        const t = String(rawType || 'region').toLowerCase();
+        if (CATEGORY_META[t]) return CATEGORY_META[t];
+        if (t.includes('face')) return CATEGORY_META.face;
+        if (t.includes('plate')) return CATEGORY_META.plate;
+        if (t.includes('text') || t.includes('ocr') || t.includes('id') || t.includes('phone') || t.includes('email')) {
+            return CATEGORY_META.text;
+        }
+        return { key: t, title: t.charAt(0).toUpperCase() + t.slice(1) };
+    }
 
     function updateSlider(val) {
         document.getElementById('slider-val').textContent = val + 'x';
@@ -543,7 +580,7 @@
     function inspectSingleFile(input) {
         const nameDisplay = document.getElementById('file-name');
         const scanStatus = document.getElementById('scan-status');
-        resetSensors(); // clear old results so they never mix with a new photo
+        resetSensors();
 
         if (input.files && input.files.length > 0) {
             const f = input.files[0];
@@ -556,15 +593,15 @@
     }
 
     function updateSensorCount() {
-        const all = document.querySelectorAll('#sensorList .sensor-check');
-        const on = document.querySelectorAll('#sensorList .sensor-check:checked');
+        const all = document.querySelectorAll('#sensorList .sub-sensor-check');
+        const on = document.querySelectorAll('#sensorList .sub-sensor-check:checked');
         const el = document.getElementById('sensorCount');
         if (el) el.textContent = on.length + ' of ' + all.length + ' selected';
-        // keep each group's "all" box in sync
-        document.querySelectorAll('#sensorList .sensor-group').forEach(function (g) {
-            const boxes = g.querySelectorAll('.sensor-check');
-            const checked = g.querySelectorAll('.sensor-check:checked');
-            const head = g.querySelector('.group-check');
+
+        document.querySelectorAll('#sensorList .sensor-group-card').forEach(function (card) {
+            const boxes = card.querySelectorAll('.sub-sensor-check');
+            const checked = card.querySelectorAll('.sub-sensor-check:checked');
+            const head = card.querySelector('.group-check');
             if (head) {
                 head.checked = boxes.length > 0 && checked.length === boxes.length;
                 head.indeterminate = checked.length > 0 && checked.length < boxes.length;
@@ -573,7 +610,7 @@
     }
 
     function setAllSensors(state) {
-        document.querySelectorAll('#sensorList .sensor-check, #sensorList .group-check').forEach(function (c) {
+        document.querySelectorAll('#sensorList .sub-sensor-check, #sensorList .group-check').forEach(function (c) {
             c.checked = state;
             c.indeterminate = false;
         });
@@ -597,59 +634,91 @@
             return;
         }
 
-        // group by type so a long list is easy to scan
         const groups = {};
         sensors.forEach(function (s, idx) {
-            const t = s.type || 'region';
-            (groups[t] = groups[t] || []).push({ s: s, idx: idx });
+            const cat = getCategory(s.type);
+            if (!groups[cat.key]) {
+                groups[cat.key] = { key: cat.key, title: cat.title, items: [] };
+            }
+            groups[cat.key].items.push({ s: s, idx: idx });
         });
 
-        Object.keys(groups).forEach(function (type) {
-            const items = groups[type];
-            const wrap = document.createElement('div');
-            wrap.className = 'sensor-group';
-            const title = TYPE_NAMES[type] || type.charAt(0).toUpperCase() + type.slice(1);
-            const firstMode = items[0].s.mask_mode || 'shield';
+        Object.keys(groups).forEach(function (key) {
+            const group = groups[key];
+            const items = group.items;
+            const firstMode = items[0].s.mask_mode || 'pixelate';
+            const card = document.createElement('div');
+            card.className = 'sensor-group-card';
 
-            let html = '<div class="sensor-group-head">' +
-                '<input type="checkbox" class="group-check" aria-label="Select all ' + escapeHtml(title) + '">' +
-                '<span>' + escapeHtml(title) + ' (' + items.length + ')</span>' +
-                '<select class="sensor-mode-select group-mode" aria-label="Set method for all ' + escapeHtml(title) + '">' +
-                '<option value="">Set all to…</option>' +
-                '<option value="shield">AI shield</option><option value="pixelate">Pixelate</option><option value="blur">Blur</option>' +
-                '</select></div><div class="sensor-list">';
-
+            let subHtml = '';
             items.forEach(function (it) {
                 const checkedAttr = it.s.selected !== false ? 'checked' : '';
-                const label = it.s.label || (title + ' #' + (it.idx + 1));
-                html += '<div class="sensor-row" data-index="' + it.idx + '">' +
-                    '<label class="sensor-toggle"><input type="checkbox" class="sensor-check" ' + checkedAttr + '>' +
-                    '<span>' + escapeHtml(label) + '</span></label>' +
-                    '<select class="sensor-mode-select" aria-label="Method for ' + escapeHtml(label) + '">' +
-                    modeOptions(it.s.mask_mode || firstMode) + '</select></div>';
+                const label = it.s.label || (group.title + ' #' + (it.idx + 1));
+                subHtml += '<div class="sensor-subrow" data-index="' + it.idx + '">' +
+                    '<label><input type="checkbox" class="sub-sensor-check" ' + checkedAttr + '>' +
+                    '<span>' + escapeHtml(label) + '</span></label></div>';
             });
-            html += '</div>';
-            wrap.innerHTML = html;
-            listEl.appendChild(wrap);
+
+            card.innerHTML =
+                '<div class="sensor-group-head">' +
+                    '<label class="group-toggle">' +
+                        '<input type="checkbox" class="group-check" aria-label="Select all ' + escapeHtml(group.title) + '">' +
+                        '<span>' + escapeHtml(group.title) + ' (' + items.length + ')</span>' +
+                    '</label>' +
+                    '<div class="group-actions">' +
+                        '<select class="sensor-mode-select group-mode" aria-label="Method for ' + escapeHtml(group.title) + '">' +
+                            modeOptions(firstMode) +
+                        '</select>' +
+                        '<button type="button" class="detail-btn">▸ Items</button>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="sensor-sublist">' + subHtml + '</div>';
+
+            listEl.appendChild(card);
+
+            const groupCheck = card.querySelector('.group-check');
+            const subChecks = card.querySelectorAll('.sub-sensor-check');
+            const detailBtn = card.querySelector('.detail-btn');
+            const sublist = card.querySelector('.sensor-sublist');
+
+            groupCheck.addEventListener('change', function (e) {
+                groupCheck.indeterminate = false;
+                subChecks.forEach(function (c) { c.checked = e.target.checked; });
+                updateSensorCount();
+            });
+
+            subChecks.forEach(function (c) {
+                c.addEventListener('change', updateSensorCount);
+            });
+
+            detailBtn.addEventListener('click', function () {
+                const isOpen = sublist.classList.toggle('open');
+                detailBtn.textContent = isOpen ? '▾ Hide' : '▸ Items';
+            });
         });
 
         toolbar.hidden = false;
-
-        listEl.querySelectorAll('.sensor-check').forEach(function (c) {
-            c.addEventListener('change', updateSensorCount);
-        });
-        listEl.querySelectorAll('.sensor-group').forEach(function (g) {
-            g.querySelector('.group-check').addEventListener('change', function (e) {
-                g.querySelectorAll('.sensor-check').forEach(function (c) { c.checked = e.target.checked; });
-                updateSensorCount();
-            });
-            g.querySelector('.group-mode').addEventListener('change', function (e) {
-                if (!e.target.value) return;
-                g.querySelectorAll('.sensor-list .sensor-mode-select').forEach(function (m) { m.value = e.target.value; });
-                e.target.value = '';
-            });
-        });
         updateSensorCount();
+    }
+
+    function serializeChosenSensors() {
+        const chosen = [];
+        document.querySelectorAll('#sensorList .sensor-group-card').forEach(function (card) {
+            const mode = card.querySelector('.group-mode')?.value || 'pixelate';
+            card.querySelectorAll('.sensor-subrow').forEach(function (row) {
+                const idx = parseInt(row.dataset.index, 10);
+                const base = scannedSensorsData[idx] || {};
+                const isChecked = row.querySelector('.sub-sensor-check')?.checked ?? true;
+                if (isChecked && base.bbox) {
+                    chosen.push({
+                        ...base,
+                        selected: true,
+                        mask_mode: mode
+                    });
+                }
+            });
+        });
+        document.getElementById('selectedSensorsInput').value = JSON.stringify(chosen);
     }
 
     async function scanUploadedImage() {
@@ -665,58 +734,46 @@
 
         const formData = new FormData();
         formData.append('file', input.files[0]);
-        if (csrfInput) formData.append('csrf_token', csrfInput.value);
+        if (csrfInput) {
+            formData.append('csrf_token', csrfInput.value);
+        }
 
         scanBtn.disabled = true;
-        scanStatus.textContent = 'Scanning your photo… the first scan can take a few seconds.';
+        scanStatus.textContent = 'Scanning your photo...';
         try {
             const resp = await fetch('/scan', {
                 method: 'POST',
-                headers: csrfInput ? { 'X-CSRFToken': csrfInput.value, 'X-CSRF-Token': csrfInput.value } : {},
+                headers: csrfInput ? { 'X-CSRF-Token': csrfInput.value } : {},
                 body: formData
             });
             const data = await resp.json();
             if (!resp.ok || data.error) {
-                scanStatus.textContent = data.error || 'The scan did not work. Please try again.';
+                scanStatus.textContent = data.error || 'Scan did not finish.';
                 return;
             }
             scannedSensorsData = Array.isArray(data.sensors) ? data.sensors : [];
             renderSensorChecklist(scannedSensorsData);
-            scanStatus.textContent = scannedSensorsData.length
-                ? 'Found ' + scannedSensorsData.length + ' item(s). Untick anything you want to keep.'
-                : 'Nothing found.';
+            scanStatus.textContent = 'Found ' + scannedSensorsData.length + ' item(s) grouped by type.';
         } catch (err) {
-            scanStatus.textContent = 'Could not reach the server. Check your internet and try again.';
+            scanStatus.textContent = 'Could not reach the scan service.';
         } finally {
             scanBtn.disabled = false;
         }
     }
 
-    function serializeChosenSensors() {
-        const rows = document.querySelectorAll('#sensorList .sensor-row');
-        const chosen = [];
-        rows.forEach(function (row) {
-            const idx = parseInt(row.dataset.index, 10);
-            const base = scannedSensorsData[idx] || {};
-            const check = row.querySelector('.sensor-check');
-            const isChecked = check ? check.checked : true;
-            const modeEl = row.querySelector('.sensor-mode-select');
-            const mode = modeEl ? modeEl.value : 'shield';
-            if (isChecked && base.bbox) {
-                chosen.push(Object.assign({}, base, { selected: true, mask_mode: mode }));
-            }
-        });
-        document.getElementById('selectedSensorsInput').value = JSON.stringify(chosen);
-    }
-
     document.getElementById('shieldForm').addEventListener('submit', function () {
         serializeChosenSensors();
         const btn = document.getElementById('runBtn');
-        btn.disabled = true;
-        btn.textContent = 'Working… please wait';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '🛡️ Protecting your photo…';
+        }
     });
 
-    /* Before/after slider */
+    if (scannedSensorsData.length > 0) {
+        renderSensorChecklist(scannedSensorsData);
+    }
+
     function syncSliderWidth() {
         const container = document.getElementById('comparisonContainer');
         const afterImg = document.getElementById('afterImg');
@@ -728,17 +785,12 @@
 
     function adjustSlider(val) {
         const sliderAfter = document.getElementById('sliderAfter');
-        if (sliderAfter) sliderAfter.style.width = val + '%';
+        if (sliderAfter) {
+            sliderAfter.style.width = val + '%';
+        }
     }
 
-    window.addEventListener('load', function () {
-        syncSliderWidth();
-        // if the server sent scan results back, show them
-        if (scannedSensorsData.length) renderSensorChecklist(scannedSensorsData);
-        // after a result, jump to it
-        const result = document.getElementById('result');
-        if (result) result.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    window.addEventListener('load', syncSliderWidth);
     window.addEventListener('resize', syncSliderWidth);
 </script>
 </body>
