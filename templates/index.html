@@ -3,554 +3,526 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#070a12">
 
-    <!-- Primary SEO Meta Tags for Google Discovery -->
-    <title>NullTraceX — Make Your Photos Invisible to AI Scrapers & OCR</title>
-    <meta name="title" content="NullTraceX — Make Your Photos Invisible to AI Scrapers & OCR">
-    <meta name="description" content="Share photos online without giving AI unrestricted access to your face, phone number, ID, or GPS location. NullTraceX keeps photos natural to humans while scrambling AI vision—try it free in seconds.">
-    <meta name="keywords" content="stop AI reading photos, hide phone number in photo, AI privacy shield, remove EXIF GPS location, anti facial recognition filter, OCR text redaction, NullTraceX">
+    <!-- SEO -->
+    <title>Hide Phone Number, Face & GPS in Photos – Free | NullTraceX</title>
+    <meta name="description" content="Can AI read your photo? Hide phone numbers, faces, ID details, number plates and GPS location in seconds. Free online photo privacy tool.">
+    <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, hide ID card details, protect photo from AI, photo privacy tool">
+    <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://nulltracex.onrender.com/">
+    <link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
 
-    <!-- Google Search Console Verification Meta Tag -->
-    <meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8" />
+    <!-- Google Search Console -->
+    <meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8">
 
-    <!-- Open Graph Social Media Preview Tags -->
+    <!-- Social previews -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://nulltracex.onrender.com/">
-    <meta property="og:title" content="NullTraceX — Let People See Your Photo. Stop AI From Reading It.">
-    <meta property="og:description" content="Auto-scan faces, phone numbers, IDs, and GPS metadata in any photo. Shield or redact what you choose in seconds—zero data stored.">
+    <meta property="og:title" content="Can AI read your phone number from your photo?">
+    <meta property="og:description" content="Hide faces, phone numbers, ID details, number plates and GPS location. Free. Takes about 10 seconds.">
+    <meta property="og:image" content="https://nulltracex.onrender.com/static/logo.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Can AI read your phone number from your photo?">
+    <meta name="twitter:description" content="Hide faces, phone numbers, ID details, number plates and GPS location. Free to try.">
+
+    <!-- Structured data (helps Google show a rich result) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "NullTraceX",
+      "url": "https://nulltracex.onrender.com/",
+      "applicationCategory": "SecurityApplication",
+      "operatingSystem": "Any (web browser)",
+      "description": "Free online tool to hide phone numbers, faces, ID details, number plates and GPS location in photos.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How do I hide a phone number in a photo?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Upload your photo to NullTraceX, click Scan, tick the phone number and choose Pixelate or Blur. Then download your protected copy." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does a photo contain my GPS location?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Many phone photos have hidden data called EXIF that can include GPS location, device name and time. NullTraceX removes this data from your download." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I blur a face or number plate in a photo online?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. NullTraceX finds faces and number plates and lets you blur or pixelate the ones you choose." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can AI still read my photo after I use the noise shield?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Possibly. The noise shield adds tiny changes that can confuse some AI tools, but it cannot stop all of them. Blur and pixelate are the strongest protection, so use them on anything private." }
+        }
+      ]
+    }
+    </script>
 
     <style>
         :root {
-            --bg-color: #070a12;
-            --card-bg: #0e1422;
-            --card-border: #1e2638;
+            --bg: #070a12;
+            --card: #0e1422;
+            --card-2: #121826;
+            --inset: #090d18;
+            --border: #1e2638;
             --accent: #3b82f6;
-            --accent-hover: #2563eb;
-            --text-main: #f3f4f6;
-            --text-muted: #9ca3af;
+            --accent-soft: #93c5fd;
+            --text: #f3f4f6;
+            --muted: #a3acba;
             --success: #10b981;
+            --warn: #f59e0b;
             --danger: #ef4444;
         }
 
         *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
+            background: var(--bg);
+            color: var(--text);
             margin: 0;
             padding: 20px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
+            line-height: 1.5;
         }
 
         .container {
             width: 100%;
             max-width: 840px;
-            background: var(--card-bg);
-            border: 1px solid var(--card-border);
+            margin: 0 auto;
+            background: var(--card);
+            border: 1px solid var(--border);
             border-radius: 18px;
             padding: 36px;
             box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
         }
 
-        .brand-logo-container {
-            text-align: center;
-            margin-bottom: 14px;
+        :focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+
+        .visually-hidden {
+            position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+            overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
         }
 
-        .brand-logo-container img {
-            width: 64px;
-            height: 64px;
-            object-fit: contain;
-            border-radius: 12px;
-        }
+        /* Header */
+        .brand { text-align: center; margin-bottom: 8px; }
+        .brand img { width: 56px; height: 56px; object-fit: contain; border-radius: 12px; }
+        .brand-name { display: block; margin-top: 6px; color: var(--muted); font-weight: 600; font-size: 0.95rem; }
 
-        .header {
-            text-align: center;
-            margin-bottom: 26px;
-        }
+        .hero { text-align: center; margin: 14px 0 26px; }
+        .hero h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.5px; }
+        .hero p { color: var(--muted); font-size: 1.02rem; margin: 0 auto; max-width: 600px; }
+        .hero .quick { margin-top: 10px; font-size: 0.9rem; color: var(--accent-soft); }
 
-        .header h1 {
-            color: #ffffff;
-            font-size: 2.1rem;
-            margin: 0 0 6px 0;
-            letter-spacing: -0.5px;
-        }
-
-        .header p {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-            margin: 0;
-            line-height: 1.5;
-        }
-
-        .welcome-banner {
-            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(16, 185, 129, 0.05));
-            border: 1px solid rgba(59, 130, 246, 0.3);
-            border-radius: 12px;
-            padding: 16px 20px;
-            margin-bottom: 24px;
-            display: flex;
-            align-items: flex-start;
-            gap: 14px;
-        }
-
-        .welcome-banner span { font-size: 1.5rem; }
-        .welcome-banner h3 { margin: 0 0 4px 0; font-size: 0.98rem; color: #60a5fa; }
-        .welcome-banner p { margin: 0; font-size: 0.88rem; color: var(--text-muted); line-height: 1.4; }
-
-        .nav-tabs {
-            display: flex;
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
             gap: 10px;
-            margin-bottom: 22px;
-            border-bottom: 1px solid var(--card-border);
-            padding-bottom: 14px;
+            list-style: none;
+            padding: 0;
+            margin: 0 0 24px;
         }
-
-        .tab-btn {
-            background: #131b2e;
-            color: var(--text-muted);
-            border: 1px solid var(--card-border);
-            padding: 10px 20px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 0.9rem;
-            transition: all 0.2s ease;
-        }
-
-        .tab-btn:hover { color: var(--text-main); border-color: var(--accent); }
-        .tab-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
-
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
-
-        .upload-card {
-            border: 2px dashed var(--card-border);
-            border-radius: 12px;
-            padding: 28px 20px;
-            text-align: center;
-            background: #090d18;
-            transition: border-color 0.2s ease;
-        }
-
-        .upload-card:hover { border-color: var(--accent); }
-
-        .upload-actions {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 10px;
-        }
-
-        .custom-file-upload {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: #1e293b;
-            color: #60a5fa;
-            border: 1px solid var(--card-border);
-            padding: 12px 22px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 0.95rem;
-            transition: background 0.2s ease;
-        }
-
-        .custom-file-upload:hover { background: #334155; }
-
-        .scan-btn {
-            background: #132238;
-            color: #93c5fd;
-            border: 1px solid rgba(59, 130, 246, 0.45);
-            padding: 12px 18px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 0.92rem;
-            transition: background 0.2s ease;
-        }
-
-        .scan-btn:hover { background: #1d3557; }
-
-        .controls-group {
-            margin-top: 16px;
-            text-align: left;
-            background: #121826;
-            padding: 16px;
+        .steps li {
+            background: var(--card-2);
+            border: 1px solid var(--border);
             border-radius: 10px;
-            border: 1px solid var(--card-border);
-        }
-
-        .controls-group label {
-            font-size: 0.88rem;
-            color: var(--text-muted);
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-        }
-
-        .controls-group select, .controls-group input[type="range"] {
-            width: 100%;
-            background: #070a12;
-            color: var(--text-main);
-            border: 1px solid var(--card-border);
             padding: 10px 12px;
-            border-radius: 6px;
-            outline: none;
-            font-size: 0.95rem;
+            font-size: 0.86rem;
+            color: var(--muted);
         }
+        .steps strong { display: block; color: var(--text); font-size: 0.92rem; }
 
-        .sensor-list {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin-top: 8px;
-        }
-
-        .sensor-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            background: #090d18;
-            border: 1px solid var(--card-border);
-            border-radius: 8px;
-            padding: 10px 12px;
-        }
-
-        .sensor-toggle {
-            display: flex !important;
-            align-items: center;
-            gap: 10px;
-            margin: 0 !important;
-            cursor: pointer;
-            color: var(--text-main) !important;
-            font-weight: 500 !important;
-            flex: 1;
-        }
-
-        .sensor-toggle input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
-            accent-color: var(--accent);
-            cursor: pointer;
-            flex-shrink: 0;
-        }
-
-        .sensor-badge {
-            font-size: 0.76rem;
-            color: #93c5fd;
-            background: rgba(59, 130, 246, 0.14);
-            border: 1px solid rgba(59, 130, 246, 0.3);
-            padding: 2px 7px;
-            border-radius: 999px;
-            margin-left: 6px;
-        }
-
-        .sensor-mode-select {
-            width: auto !important;
-            min-width: 125px;
-            padding: 6px 10px !important;
-            font-size: 0.85rem !important;
-        }
-
-        .checkbox-group {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin-top: 6px;
-            font-size: 0.9rem;
-        }
-
-        .checkbox-group label {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
-            color: var(--text-main);
-            font-weight: normal;
-        }
-
-        .checkbox-group input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
-            accent-color: var(--accent);
-            cursor: pointer;
-        }
-
-        button.action-btn {
-            width: 100%;
-            background: var(--success);
-            color: white;
-            border: none;
-            padding: 14px;
-            font-size: 1.05rem;
-            font-weight: 600;
-            border-radius: 8px;
-            cursor: pointer;
-            margin-top: 20px;
-            transition: opacity 0.2s ease, transform 0.1s ease;
-        }
-
-        button.action-btn:hover { opacity: 0.9; transform: translateY(-1px); }
-
-        .slider-container {
-            position: relative;
-            width: 100%;
-            max-height: 400px;
-            overflow: hidden;
-            border-radius: 10px;
-            margin-top: 24px;
-            border: 1px solid var(--card-border);
-            background: #000;
-        }
-
-        .slider-container img { width: 100%; height: auto; display: block; object-fit: contain; }
-        .slider-after { position: absolute; top: 0; left: 0; width: 50%; height: 100%; overflow: hidden; }
-        .slider-after img { width: 100%; max-width: none; height: auto; display: block; }
-        .slider-range {
-            position: absolute;
-            -webkit-appearance: none;
-            appearance: none;
-            width: 100%;
-            height: 100%;
-            background: transparent;
-            top: 0; left: 0;
-            margin: 0;
-            cursor: ew-resize;
-            z-index: 2;
-        }
-        .slider-range::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 4px;
-            height: 100%;
-            background: #ffffff;
-            box-shadow: 0 0 10px rgba(0,0,0,0.8);
-        }
-
-        .metrics-card {
-            background: #121826;
-            border: 1px solid var(--card-border);
-            border-radius: 10px;
-            padding: 16px;
-            margin-top: 20px;
-            font-size: 0.92rem;
-        }
-        .metrics-card h4 { margin: 0 0 8px 0; color: var(--accent); font-size: 1rem; }
-
-        .btn-row { display: flex; gap: 12px; margin-top: 20px; }
-        .download-btn, .report-btn {
-            flex: 1;
-            text-align: center;
-            padding: 12px;
-            border-radius: 8px;
-            font-weight: 600;
-            text-decoration: none;
-            font-size: 0.95rem;
-            transition: opacity 0.2s ease;
-        }
-        .download-btn { background: var(--accent); color: white; }
-        .report-btn { background: #1e293b; color: #60a5fa; border: 1px solid var(--card-border); }
-        .download-btn:hover, .report-btn:hover { opacity: 0.9; }
-
+        /* Notices */
         .flash {
             background: rgba(239, 68, 68, 0.15);
             border: 1px solid var(--danger);
-            color: #fca5a5;
+            color: #fecaca;
             padding: 12px;
             border-radius: 8px;
             margin-bottom: 20px;
             text-align: center;
-            font-size: 0.9rem;
+            font-size: 0.92rem;
         }
 
-        .info-box h4 { color: var(--accent); margin-top: 0; }
-        .info-box p, .info-box li { font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; }
+        .heads-up {
+            background: rgba(245, 158, 11, 0.08);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.88rem;
+            color: #fde68a;
+            margin-bottom: 20px;
+        }
+        .heads-up strong { color: #fef3c7; }
+
+        /* Tool */
+        .upload-card {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 24px 20px;
+            background: var(--inset);
+            transition: border-color 0.2s ease;
+        }
+        .upload-card:hover, .upload-card:focus-within { border-color: var(--accent); }
+
+        .upload-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+        .custom-file-upload, .scan-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 12px 22px; border-radius: 8px; cursor: pointer;
+            font-weight: 600; font-size: 0.95rem; font-family: inherit;
+            transition: background 0.2s ease;
+        }
+        .custom-file-upload { background: #1e293b; color: #7db4ff; border: 1px solid var(--border); }
+        .custom-file-upload:hover { background: #334155; }
+        .scan-btn { background: #132238; color: var(--accent-soft); border: 1px solid rgba(59, 130, 246, 0.45); }
+        .scan-btn:hover { background: #1d3557; }
+        .scan-btn:disabled { opacity: 0.6; cursor: wait; }
+
+        .file-name { text-align: center; color: var(--muted); font-size: 0.88rem; margin-top: 10px; }
+        .scan-status { text-align: center; color: var(--accent-soft); font-size: 0.88rem; margin-top: 6px; min-height: 1.3em; }
+
+        .controls-group {
+            margin-top: 16px;
+            background: var(--card-2);
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+        .controls-group > label, .controls-group > .group-title {
+            display: block; font-size: 0.9rem; color: var(--text); font-weight: 600; margin-bottom: 8px;
+        }
+        .hint { font-size: 0.82rem; color: var(--muted); margin: 6px 0 0; }
+
+        select, input[type="range"] {
+            width: 100%;
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+
+        /* Sensor list */
+        .sensor-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+        .mini-btn {
+            background: #1e293b; color: #7db4ff; border: 1px solid var(--border);
+            padding: 6px 12px; border-radius: 6px; font-size: 0.82rem; font-weight: 600;
+            cursor: pointer; font-family: inherit;
+        }
+        .mini-btn:hover { background: #334155; }
+        .sensor-count { margin-left: auto; font-size: 0.82rem; color: var(--muted); }
+
+        .sensor-group { margin-bottom: 14px; }
+        .sensor-group-head {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+            padding: 6px 2px; font-weight: 600; font-size: 0.9rem;
+        }
+        .sensor-list { display: flex; flex-direction: column; gap: 8px; }
+        .sensor-row {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+            background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
+        }
+        .sensor-toggle {
+            display: flex; align-items: center; gap: 10px; cursor: pointer;
+            flex: 1; min-width: 180px; font-size: 0.9rem; color: var(--text);
+        }
+        .sensor-toggle input, .checkbox-group input, .sensor-group-head input {
+            width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0;
+        }
+        .sensor-mode-select { width: auto; min-width: 125px; padding: 6px 10px; font-size: 0.85rem; }
+        .empty-note { color: var(--muted); font-size: 0.9rem; }
+
+        .checkbox-group { display: flex; flex-direction: column; gap: 10px; font-size: 0.92rem; }
+        .checkbox-group label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+
+        .action-btn {
+            width: 100%; background: var(--success); color: #04130d; border: none;
+            padding: 14px; font-size: 1.05rem; font-weight: 700; border-radius: 8px;
+            cursor: pointer; margin-top: 20px; font-family: inherit;
+            transition: opacity 0.2s ease, transform 0.1s ease;
+        }
+        .action-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+        .action-btn:disabled { opacity: 0.7; cursor: wait; transform: none; }
+
+        /* Result */
+        .result { margin-top: 28px; }
+        .result h2 { font-size: 1.2rem; margin: 0 0 10px; }
+        .slider-container {
+            position: relative; width: 100%; overflow: hidden;
+            border-radius: 10px; border: 1px solid var(--border); background: #000;
+        }
+        .slider-container img { width: 100%; height: auto; display: block; }
+        .slider-after { position: absolute; top: 0; left: 0; width: 50%; height: 100%; overflow: hidden; }
+        .slider-after img { max-width: none; }
+        .slider-tag {
+            position: absolute; top: 10px; padding: 3px 10px; border-radius: 999px;
+            background: rgba(0, 0, 0, 0.7); font-size: 0.78rem; z-index: 1; pointer-events: none;
+        }
+        .slider-tag.left { left: 10px; }
+        .slider-tag.right { right: 10px; }
+        .slider-range {
+            position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+            -webkit-appearance: none; appearance: none; background: transparent; border: 0;
+            cursor: ew-resize; z-index: 2;
+        }
+        .slider-range::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 100vh; background: #fff; box-shadow: 0 0 10px rgba(0,0,0,0.8); }
+        .slider-range::-moz-range-thumb { width: 4px; height: 100vh; background: #fff; border: 0; border-radius: 0; box-shadow: 0 0 10px rgba(0,0,0,0.8); }
+        .slider-help { text-align: center; font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+
+        .metrics-card {
+            background: var(--card-2); border: 1px solid var(--border);
+            border-radius: 10px; padding: 16px; margin-top: 18px; font-size: 0.92rem;
+        }
+        .metrics-card h3 { margin: 0 0 8px; color: var(--accent-soft); font-size: 1rem; }
+        .metrics-card p { margin: 4px 0; }
+        .check-first {
+            margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+            background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fde68a; font-size: 0.88rem;
+        }
+
+        .btn-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+        .download-btn, .report-btn {
+            flex: 1; min-width: 200px; text-align: center; padding: 12px;
+            border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 0.95rem;
+        }
+        .download-btn { background: var(--accent); color: #fff; }
+        .report-btn { background: #1e293b; color: #7db4ff; border: 1px solid var(--border); }
+        .download-btn:hover, .report-btn:hover { opacity: 0.9; }
+
+        /* Info sections */
+        .info { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--border); }
+        .info h2 { font-size: 1.3rem; margin: 0 0 10px; }
+        .info h3 { font-size: 1.02rem; margin: 22px 0 6px; color: var(--accent-soft); }
+        .info p, .info li { font-size: 0.95rem; color: var(--muted); }
+        .info ul { padding-left: 20px; margin: 8px 0; }
+        .info li { margin: 5px 0; }
+        .info strong { color: var(--text); }
+        details {
+            background: var(--card-2); border: 1px solid var(--border);
+            border-radius: 8px; padding: 12px 16px; margin-top: 10px;
+        }
+        summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+        details p { margin: 8px 0 0; }
+
+        .footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 28px; }
+
+        @media (max-width: 640px) {
+            body { padding: 10px; }
+            .container { padding: 20px 16px; }
+            .hero h1 { font-size: 1.55rem; }
+            .steps { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            * { transition: none !important; }
+        }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <div class="brand-logo-container">
-        <img src="{{ url_for('static', filename='logo.png') }}" alt="NullTraceX Logo">
-    </div>
+<main class="container">
 
-    <div class="header">
-        <h1>NullTraceX</h1>
-        <p>Let People See Your Photo. Stop AI From Reading It.</p>
-    </div>
-
-    <div class="welcome-banner">
-        <span>🛡️</span>
-        <div>
-            <h3>Looks normal to human eyes. Scrambled for AI scanners.</h3>
-            <p>1. Upload <strong>1 photo</strong>. 2. Auto-scan every face, number, ID, or plate inside it and pick what to protect. 3. Download a metadata-free image ready to share—nothing is stored or used for AI training.</p>
+    <header>
+        <div class="brand">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="NullTraceX logo" width="56" height="56">
+            <span class="brand-name">NullTraceX</span>
         </div>
-    </div>
 
-    <div class="nav-tabs">
-        <button class="tab-btn active" type="button" onclick="switchTab('visual', this)">Visual Privacy Studio</button>
-        <button class="tab-btn" type="button" onclick="switchTab('features', this)">Platform Overview & Features</button>
-    </div>
+        <div class="hero">
+            <h1>Can AI read your phone number from your photo?</h1>
+            <p>Upload a photo. We find faces, phone numbers, ID details, number plates and hidden GPS location. You pick what to hide. Free to try.</p>
+            <div class="quick">Takes about 10 seconds.</div>
+        </div>
+    </header>
+
+    <ol class="steps" aria-label="How it works">
+        <li><strong>Choose a photo</strong>One photo at a time</li>
+        <li><strong>Scan it</strong>See what is inside</li>
+        <li><strong>Pick what to hide</strong>Blur, pixelate or shield</li>
+        <li><strong>Download</strong>Hidden data removed</li>
+    </ol>
 
     {% with messages = get_flashed_messages() %}
       {% if messages %}
         {% for message in messages %}
-          <div class="flash">{{ message }}</div>
+          <div class="flash" role="alert">{{ message }}</div>
         {% endfor %}
       {% endif %}
     {% endwith %}
 
-    <div id="visual-tab" class="tab-content active">
+    <section id="tool" aria-label="Photo privacy tool">
         <form id="shieldForm" action="/shield" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" id="selectedSensorsInput" name="selected_sensors" value="[]">
 
             <div class="upload-card">
                 <div class="upload-actions">
-                    <label for="file-upload" class="custom-file-upload">
-                        📁 Select 1 Photo
-                    </label>
-                    <button type="button" class="scan-btn" id="scanSensorsBtn" onclick="scanUploadedImage()">
-                        🔍 Scan Detected Sensors
-                    </button>
+                    <label for="file-upload" class="custom-file-upload">📁 Choose a photo</label>
+                    <button type="button" class="scan-btn" id="scanSensorsBtn" onclick="scanUploadedImage()">🔍 Scan my photo</button>
                 </div>
 
-                <input id="file-upload" type="file" name="file" accept="image/*" onchange="inspectSingleFile(this)" style="display:none;">
-                <div id="file-name" style="color: var(--text-muted); font-size: 0.85rem; margin-top: 10px;">No photo chosen (Single-image mode active)</div>
-                <div id="scan-status" style="color: #93c5fd; font-size: 0.84rem; margin-top: 6px;"></div>
+                <input id="file-upload" class="visually-hidden" type="file" name="file" accept="image/*" onchange="inspectSingleFile(this)">
+                <div id="file-name" class="file-name">No photo chosen yet</div>
+                <div id="scan-status" class="scan-status" role="status" aria-live="polite"></div>
 
                 <div class="controls-group" id="sensorSelectionGroup">
-                    <label>Detected Sensors (Stacked One Below Another — Choose What to Protect):</label>
-                    <div id="sensorList" class="sensor-list">
-                        {% if detected_sensors %}
-                            {% for s in detected_sensors %}
-                            <div class="sensor-row" data-index="{{ loop.index0 }}">
-                                <label class="sensor-toggle">
-                                    <input type="checkbox" class="sensor-check" {% if s.selected %}checked{% endif %}>
-                                    <span>{{ s.label }} <span class="sensor-badge">{{ s.type }}</span></span>
-                                </label>
-                                <select class="sensor-mode-select">
-                                    <option value="shield" {% if s.mask_mode == 'shield' %}selected{% endif %}>AI Shield</option>
-                                    <option value="pixelate" {% if s.mask_mode == 'pixelate' %}selected{% endif %}>Pixelate</option>
-                                    <option value="blur" {% if s.mask_mode == 'blur' %}selected{% endif %}>Blur</option>
-                                </select>
-                            </div>
-                            {% endfor %}
-                        {% else %}
-                            <div style="color: var(--text-muted); font-size: 0.85rem;">
-                                Select a photo and click <strong>Scan Detected Sensors</strong> (or submit directly) to review and toggle detected faces, text, IDs, and plates one by one.
-                            </div>
-                        {% endif %}
+                    <span class="group-title">What we found in your photo</span>
+                    <div id="sensorToolbar" class="sensor-toolbar" hidden>
+                        <button type="button" class="mini-btn" onclick="setAllSensors(true)">Select all</button>
+                        <button type="button" class="mini-btn" onclick="setAllSensors(false)">Select none</button>
+                        <span id="sensorCount" class="sensor-count" aria-live="polite"></span>
+                    </div>
+                    <div id="sensorList">
+                        <div class="empty-note">Choose a photo and press <strong>Scan my photo</strong>. Faces, text, IDs and plates will show up here. Tick the ones you want to hide.</div>
                     </div>
                 </div>
 
                 <div class="controls-group">
-                    <label for="shield_mode">Choose Protection Engine:</label>
+                    <label for="shield_mode">How should we protect it?</label>
                     <select id="shield_mode" name="shield_mode">
-                        <option value="global" {% if shield_mode == 'global' %}selected{% endif %}>Global Adversarial Noise Shield (Scrambles AI Recognition)</option>
-                        <option value="targeted" {% if shield_mode == 'targeted' %}selected{% endif %}>Targeted Face Detection & Pixelation</option>
+                        <option value="global" {% if shield_mode == 'global' %}selected{% endif %}>Noise shield (adds tiny noise to confuse AI)</option>
+                        <option value="targeted" {% if shield_mode == 'targeted' %}selected{% endif %}>Faces only (blur or pixelate faces)</option>
                     </select>
                 </div>
 
                 <div class="controls-group">
-                    <label>Advanced Compliance Modules:</label>
+                    <span class="group-title">Extra checks</span>
                     <div class="checkbox-group">
-                        <label><input type="checkbox" name="ocr_redaction" checked> OCR Sensitive Text & ID Card Masking</label>
-                        <label><input type="checkbox" name="plate_privacy" checked> License Plate Privacy Auto-Shield</label>
+                        <label><input type="checkbox" name="ocr_redaction" checked> Hide text and ID details (phone numbers, ID numbers)</label>
+                        <label><input type="checkbox" name="plate_privacy" checked> Hide car number plates</label>
                     </div>
                 </div>
 
                 <div class="controls-group">
-                    <label for="noise_slider">Privacy Protection Intensity: <span id="slider-val" style="color: var(--accent);">1.0x</span></label>
-                    <input type="range" id="noise_slider" name="noise_scale" min="0.5" max="2.0" step="0.1" value="1.0" oninput="updateSlider(this.value)">
+                    <label for="noise_slider">Noise strength: <span id="slider-val" style="color: var(--accent-soft);">0.8x</span></label>
+                    <input type="range" id="noise_slider" name="noise_scale" min="0.5" max="2.0" step="0.1" value="0.8" oninput="updateSlider(this.value)">
+                    <p class="hint">Higher = more AI confusion, but your photo gets grainy. Start low and compare.</p>
                 </div>
 
-                <button type="submit" class="action-btn">🛡️ Execute NullTraceX Privacy Pipeline</button>
+                <button type="submit" class="action-btn" id="runBtn">🛡️ Protect my photo</button>
             </div>
         </form>
-    </div>
-
-    <div id="features-tab" class="tab-content">
-        <div class="info-box" style="background: #121826; border: 1px solid var(--card-border); padding: 22px; border-radius: 10px;">
-            <h4>🛡️ Why NullTraceX Exists</h4>
-            <p>Every time you share a photo online, AI vision scrapers and OCR bots can automatically read faces, phone numbers, ID cards, license plates, and hidden camera GPS coordinates. NullTraceX gives you a fast, visual privacy layer before you hit post.</p>
-
-            <h4 style="margin-top: 18px;">⚡ How It Protects Your Image</h4>
-            <ul style="padding-left: 18px; margin-bottom: 10px;">
-                <li><strong>Smart Sensor Auto-Scan:</strong> Finds faces, phone numbers, IDs, plates, and text regions across your photo and lists them one below another so you choose what gets hidden.</li>
-                <li><strong>Invisible AI Feature Disruption:</strong> Embeds subtle pixel-level perturbations that disrupt machine recognition while keeping your photo clean and natural for human viewers.</li>
-                <li><strong>Selective Blur, Pixelation & EXIF Wipe:</strong> Mask sensitive details you don't want anyone to see and erase hidden GPS location and device metadata automatically.</li>
-                <li><strong>Zero Storage & Zero Training:</strong> Your images are never saved to a dataset or used to train machine learning models.</li>
-            </ul>
-
-            <h4 style="margin-top: 18px;">📊 Verify With Your Own Eyes</h4>
-            <p style="margin: 0;">Drag the live before/after slider and check your PSNR visual fidelity score right after processing to confirm your photo looks great while sensitive regions stay protected.</p>
-        </div>
-    </div>
+    </section>
 
     {% if original_img and shielded_img %}
-    <div class="slider-container" id="comparisonContainer">
-        <img src="{{ url_for('uploaded_file', filename=original_img) }}" alt="Original Image" id="beforeImg">
-        <div class="slider-after" id="sliderAfter">
-            <img src="{{ url_for('output_file', filename=shielded_img) }}" alt="Shielded Image" id="afterImg">
+    <section class="result" id="result" aria-label="Your protected photo">
+        <h2>Your protected photo</h2>
+
+        <div class="slider-container" id="comparisonContainer">
+            <img src="{{ url_for('uploaded_file', filename=original_img) }}" alt="Your original photo" id="beforeImg">
+            <div class="slider-after" id="sliderAfter">
+                <img src="{{ url_for('output_file', filename=shielded_img) }}" alt="Your protected photo" id="afterImg">
+            </div>
+            <span class="slider-tag left">Protected</span>
+            <span class="slider-tag right">Original</span>
+            <input type="range" min="0" max="100" value="50" class="slider-range" id="sliderRange"
+                   aria-label="Drag to compare protected and original photo" oninput="adjustSlider(this.value)">
         </div>
-        <input type="range" min="0" max="100" value="50" class="slider-range" id="sliderRange" oninput="adjustSlider(this.value)">
-    </div>
-    <div style="text-align: center; font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">💡 Drag slider left & right to compare Original vs. NullTraceX Protected Asset</div>
+        <div class="slider-help">Drag left and right to compare.</div>
 
-    <div class="metrics-card">
-        <h4>📊 Protection Telemetry & Verification Report</h4>
-        <p>Engine Mode: <strong style="color: var(--accent);">{{ (shield_mode or 'global').capitalize() }} Shield</strong></p>
-        <p style="margin-top: 4px;">Image Fidelity Score (PSNR): <strong style="color: var(--success);">{{ psnr_score }} dB</strong> (Higher = Better Quality)</p>
-        <p style="margin-top: 4px;">{{ metrics_summary }}</p>
-    </div>
+        <div class="metrics-card">
+            <h3>What we did</h3>
+            <p>Protection type: <strong style="color: var(--accent-soft);">{{ (shield_mode or 'global').capitalize() }} shield</strong></p>
+            <p>Photo quality score (PSNR): <strong style="color: var(--success);">{{ psnr_score }} dB</strong> (higher = looks closer to the original)</p>
+            <p>{{ metrics_summary }}</p>
+            <div class="check-first">
+                <strong>Check before you share.</strong> Zoom in on your photo. Make sure phone numbers, ID numbers, faces and addresses are really hidden. Automatic scans can miss things.
+            </div>
+        </div>
 
-    <div class="btn-row">
-        <a href="{{ url_for('download_file', filename=shielded_img) }}" class="download-btn">📥 Download Protected Image</a>
-        <a href="{{ url_for('download_report', filename=shielded_img, psnr=psnr_score, summary=metrics_summary) }}" class="report-btn">📄 Download Compliance Report</a>
-    </div>
+        <div class="btn-row">
+            <a href="{{ url_for('download_file', filename=shielded_img) }}" class="download-btn">📥 Download protected photo</a>
+            <a href="{{ url_for('download_report', filename=shielded_img, psnr=psnr_score, summary=metrics_summary) }}" class="report-btn">📄 Download report</a>
+        </div>
+    </section>
     {% endif %}
-</div>
+
+    <div class="heads-up" style="margin-top: 24px;">
+        <strong>Good to know:</strong> Blur and pixelate are the strongest ways to hide something. The noise shield is an extra layer. It can confuse some AI tools, but not all of them.
+    </div>
+
+    <!-- Always visible (not hidden in a tab) so people and search engines can read it -->
+    <section class="info" id="learn">
+        <h2>What can a stranger learn from one photo?</h2>
+        <p>More than you think. Before you post, check for these:</p>
+        <ul>
+            <li><strong>Your face.</strong> Face search tools can match it to your other photos.</li>
+            <li><strong>Phone numbers.</strong> On a note, a screen, a shop sign or a business card.</li>
+            <li><strong>ID details.</strong> Names, birth dates and ID numbers on cards and papers.</li>
+            <li><strong>Car number plates.</strong> Easy to read, even from far away.</li>
+            <li><strong>Your address.</strong> House numbers, street signs and building names.</li>
+            <li><strong>Hidden GPS location.</strong> Many phone photos carry secret data (called EXIF) with the exact place and time.</li>
+        </ul>
+
+        <h3>How to hide a phone number in a photo</h3>
+        <p>Choose your photo, press <strong>Scan my photo</strong>, tick the phone number, pick <strong>Pixelate</strong> or <strong>Blur</strong>, then press <strong>Protect my photo</strong>. Done.</p>
+
+        <h3>How to remove GPS location from a photo</h3>
+        <p>You do not need to do anything extra. Every photo you download from NullTraceX has its hidden EXIF data (GPS, phone model, time) removed.</p>
+
+        <h3>How to blur a face or number plate</h3>
+        <p>The scan finds faces and plates for you. Tick the ones you want to hide and choose Blur or Pixelate.</p>
+
+        <h3>Your privacy</h3>
+        <p>We do not use your photos to train AI. Your photo is only used to make your protected copy.</p>
+        {# NOTE: Only keep the next sentence if your server really deletes temporary files (for example with a cleanup job). #}
+        <p>Temporary copies are removed after processing.</p>
+    </section>
+
+    <section class="info" id="faq">
+        <h2>Questions people ask</h2>
+        <details>
+            <summary>Does the noise shield stop all AI?</summary>
+            <p>No. It adds tiny changes that can confuse some AI tools, but it is not a guarantee. For anything private, use Blur or Pixelate too.</p>
+        </details>
+        <details>
+            <summary>Will my photo look different?</summary>
+            <p>The areas you hide will look blurred or pixelated. The noise shield may add a little grain. Use the slider above to find a balance.</p>
+        </details>
+        <details>
+            <summary>Can it handle many photos at once?</summary>
+            <p>Not yet. For now, it works on one photo at a time.</p>
+        </details>
+        <details>
+            <summary>What is the quality score (PSNR)?</summary>
+            <p>It shows how close your protected photo is to the original. Higher means it looks more like the original. It does not measure how well AI is blocked.</p>
+        </details>
+    </section>
+
+    <p class="footer">NullTraceX: a simple photo privacy tool. Always double-check your photo before you share it.</p>
+</main>
 
 <script id="scanned-sensors-data" type="application/json">{{ (detected_sensors or []) | tojson }}</script>
 <script>
     const scannedSensorsDataEl = document.getElementById('scanned-sensors-data');
-    let scannedSensorsData = scannedSensorsDataEl ? JSON.parse(scannedSensorsDataEl.textContent || '[]') : [];
-
-    function switchTab(tabName, btnEl) {
-        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-        document.getElementById(tabName + '-tab').classList.add('active');
-        if (btnEl) {
-            btnEl.classList.add('active');
-        }
+    let scannedSensorsData = [];
+    try {
+        scannedSensorsData = JSON.parse(scannedSensorsDataEl.textContent || '[]');
+    } catch (e) {
+        scannedSensorsData = [];
     }
+
+    const EMPTY_HTML = '<div class="empty-note">Choose a photo and press <strong>Scan my photo</strong>. Faces, text, IDs and plates will show up here. Tick the ones you want to hide.</div>';
+    const TYPE_NAMES = { face: 'Faces', plate: 'Number plates', text: 'Text', id: 'ID details', phone: 'Phone numbers' };
 
     function updateSlider(val) {
         document.getElementById('slider-val').textContent = val + 'x';
-    }
-
-    function inspectSingleFile(input) {
-        const nameDisplay = document.getElementById('file-name');
-        const scanStatus = document.getElementById('scan-status');
-        scannedSensorsData = [];
-        document.getElementById('selectedSensorsInput').value = '[]';
-
-        if (input.files && input.files.length > 0) {
-            const singleFile = input.files[0];
-            nameDisplay.innerHTML = `✅ <strong>${escapeHtml(singleFile.name)}</strong> selected (Single image ready).`;
-            scanStatus.textContent = 'Click "Scan Detected Sensors" to list detected regions one below another.';
-        } else {
-            nameDisplay.textContent = 'No photo chosen (Single-image mode active)';
-            scanStatus.textContent = '';
-        }
     }
 
     function escapeHtml(str) {
@@ -561,88 +533,177 @@
             .replace(/"/g, '&quot;');
     }
 
+    function resetSensors() {
+        scannedSensorsData = [];
+        document.getElementById('selectedSensorsInput').value = '[]';
+        document.getElementById('sensorList').innerHTML = EMPTY_HTML;
+        document.getElementById('sensorToolbar').hidden = true;
+    }
+
+    function inspectSingleFile(input) {
+        const nameDisplay = document.getElementById('file-name');
+        const scanStatus = document.getElementById('scan-status');
+        resetSensors(); // clear old results so they never mix with a new photo
+
+        if (input.files && input.files.length > 0) {
+            const f = input.files[0];
+            nameDisplay.innerHTML = '✅ <strong>' + escapeHtml(f.name) + '</strong> is ready.';
+            scanStatus.textContent = 'Now press "Scan my photo" to see what is inside.';
+        } else {
+            nameDisplay.textContent = 'No photo chosen yet';
+            scanStatus.textContent = '';
+        }
+    }
+
+    function updateSensorCount() {
+        const all = document.querySelectorAll('#sensorList .sensor-check');
+        const on = document.querySelectorAll('#sensorList .sensor-check:checked');
+        const el = document.getElementById('sensorCount');
+        if (el) el.textContent = on.length + ' of ' + all.length + ' selected';
+        // keep each group's "all" box in sync
+        document.querySelectorAll('#sensorList .sensor-group').forEach(function (g) {
+            const boxes = g.querySelectorAll('.sensor-check');
+            const checked = g.querySelectorAll('.sensor-check:checked');
+            const head = g.querySelector('.group-check');
+            if (head) {
+                head.checked = boxes.length > 0 && checked.length === boxes.length;
+                head.indeterminate = checked.length > 0 && checked.length < boxes.length;
+            }
+        });
+    }
+
+    function setAllSensors(state) {
+        document.querySelectorAll('#sensorList .sensor-check, #sensorList .group-check').forEach(function (c) {
+            c.checked = state;
+            c.indeterminate = false;
+        });
+        updateSensorCount();
+    }
+
+    function modeOptions(modeVal) {
+        return '<option value="shield"' + (modeVal === 'shield' ? ' selected' : '') + '>AI shield</option>' +
+               '<option value="pixelate"' + (modeVal === 'pixelate' ? ' selected' : '') + '>Pixelate</option>' +
+               '<option value="blur"' + (modeVal === 'blur' ? ' selected' : '') + '>Blur</option>';
+    }
+
     function renderSensorChecklist(sensors) {
         const listEl = document.getElementById('sensorList');
+        const toolbar = document.getElementById('sensorToolbar');
         listEl.innerHTML = '';
 
         if (!sensors || sensors.length === 0) {
-            listEl.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem;">No individual sub-regions detected. You can still run the shield or OCR/Plate modules.</div>';
+            toolbar.hidden = true;
+            listEl.innerHTML = '<div class="empty-note">We did not find anything to hide. You can still run the protection below.</div>';
             return;
         }
 
-        sensors.forEach((sensor, idx) => {
-            const row = document.createElement('div');
-            row.className = 'sensor-row';
-            row.dataset.index = idx;
-
-            const checkedAttr = sensor.selected !== false ? 'checked' : '';
-            const modeVal = sensor.mask_mode || 'shield';
-
-            row.innerHTML = `
-                <label class="sensor-toggle">
-                    <input type="checkbox" class="sensor-check" ${checkedAttr}>
-                    <span>${escapeHtml(sensor.label || ('Sensor #' + (idx + 1)))} <span class="sensor-badge">${escapeHtml(sensor.type || 'region')}</span></span>
-                </label>
-                <select class="sensor-mode-select">
-                    <option value="shield" ${modeVal === 'shield' ? 'selected' : ''}>AI Shield</option>
-                    <option value="pixelate" ${modeVal === 'pixelate' ? 'selected' : ''}>Pixelate</option>
-                    <option value="blur" ${modeVal === 'blur' ? 'selected' : ''}>Blur</option>
-                </select>
-            `;
-            listEl.appendChild(row);
+        // group by type so a long list is easy to scan
+        const groups = {};
+        sensors.forEach(function (s, idx) {
+            const t = s.type || 'region';
+            (groups[t] = groups[t] || []).push({ s: s, idx: idx });
         });
+
+        Object.keys(groups).forEach(function (type) {
+            const items = groups[type];
+            const wrap = document.createElement('div');
+            wrap.className = 'sensor-group';
+            const title = TYPE_NAMES[type] || type.charAt(0).toUpperCase() + type.slice(1);
+            const firstMode = items[0].s.mask_mode || 'shield';
+
+            let html = '<div class="sensor-group-head">' +
+                '<input type="checkbox" class="group-check" aria-label="Select all ' + escapeHtml(title) + '">' +
+                '<span>' + escapeHtml(title) + ' (' + items.length + ')</span>' +
+                '<select class="sensor-mode-select group-mode" aria-label="Set method for all ' + escapeHtml(title) + '">' +
+                '<option value="">Set all to…</option>' +
+                '<option value="shield">AI shield</option><option value="pixelate">Pixelate</option><option value="blur">Blur</option>' +
+                '</select></div><div class="sensor-list">';
+
+            items.forEach(function (it) {
+                const checkedAttr = it.s.selected !== false ? 'checked' : '';
+                const label = it.s.label || (title + ' #' + (it.idx + 1));
+                html += '<div class="sensor-row" data-index="' + it.idx + '">' +
+                    '<label class="sensor-toggle"><input type="checkbox" class="sensor-check" ' + checkedAttr + '>' +
+                    '<span>' + escapeHtml(label) + '</span></label>' +
+                    '<select class="sensor-mode-select" aria-label="Method for ' + escapeHtml(label) + '">' +
+                    modeOptions(it.s.mask_mode || firstMode) + '</select></div>';
+            });
+            html += '</div>';
+            wrap.innerHTML = html;
+            listEl.appendChild(wrap);
+        });
+
+        toolbar.hidden = false;
+
+        listEl.querySelectorAll('.sensor-check').forEach(function (c) {
+            c.addEventListener('change', updateSensorCount);
+        });
+        listEl.querySelectorAll('.sensor-group').forEach(function (g) {
+            g.querySelector('.group-check').addEventListener('change', function (e) {
+                g.querySelectorAll('.sensor-check').forEach(function (c) { c.checked = e.target.checked; });
+                updateSensorCount();
+            });
+            g.querySelector('.group-mode').addEventListener('change', function (e) {
+                if (!e.target.value) return;
+                g.querySelectorAll('.sensor-list .sensor-mode-select').forEach(function (m) { m.value = e.target.value; });
+                e.target.value = '';
+            });
+        });
+        updateSensorCount();
     }
 
     async function scanUploadedImage() {
         const input = document.getElementById('file-upload');
         const scanStatus = document.getElementById('scan-status');
+        const scanBtn = document.getElementById('scanSensorsBtn');
         const csrfInput = document.querySelector('#shieldForm input[name="csrf_token"]');
 
         if (!input.files || input.files.length === 0) {
-            scanStatus.textContent = 'Please select 1 photo first.';
+            scanStatus.textContent = 'Please choose a photo first.';
             return;
         }
 
         const formData = new FormData();
         formData.append('file', input.files[0]);
-        if (csrfInput) {
-            formData.append('csrf_token', csrfInput.value);
-        }
+        if (csrfInput) formData.append('csrf_token', csrfInput.value);
 
-        scanStatus.textContent = 'Scanning image sensors...';
+        scanBtn.disabled = true;
+        scanStatus.textContent = 'Scanning your photo… the first scan can take a few seconds.';
         try {
             const resp = await fetch('/scan', {
                 method: 'POST',
-                headers: csrfInput ? { 'X-CSRF-Token': csrfInput.value } : {},
+                headers: csrfInput ? { 'X-CSRFToken': csrfInput.value, 'X-CSRF-Token': csrfInput.value } : {},
                 body: formData
             });
             const data = await resp.json();
             if (!resp.ok || data.error) {
-                scanStatus.textContent = data.error || 'Sensor scan failed.';
+                scanStatus.textContent = data.error || 'The scan did not work. Please try again.';
                 return;
             }
             scannedSensorsData = Array.isArray(data.sensors) ? data.sensors : [];
             renderSensorChecklist(scannedSensorsData);
-            scanStatus.textContent = `Found ${scannedSensorsData.length} sensor item(s). Toggle your choices below before running the shield.`;
+            scanStatus.textContent = scannedSensorsData.length
+                ? 'Found ' + scannedSensorsData.length + ' item(s). Untick anything you want to keep.'
+                : 'Nothing found.';
         } catch (err) {
-            scanStatus.textContent = 'Error connecting to /scan endpoint.';
+            scanStatus.textContent = 'Could not reach the server. Check your internet and try again.';
+        } finally {
+            scanBtn.disabled = false;
         }
     }
 
     function serializeChosenSensors() {
         const rows = document.querySelectorAll('#sensorList .sensor-row');
         const chosen = [];
-        rows.forEach((row) => {
+        rows.forEach(function (row) {
             const idx = parseInt(row.dataset.index, 10);
             const base = scannedSensorsData[idx] || {};
-            const isChecked = row.querySelector('.sensor-check')?.checked ?? true;
-            const mode = row.querySelector('.sensor-mode-select')?.value || 'shield';
+            const check = row.querySelector('.sensor-check');
+            const isChecked = check ? check.checked : true;
+            const modeEl = row.querySelector('.sensor-mode-select');
+            const mode = modeEl ? modeEl.value : 'shield';
             if (isChecked && base.bbox) {
-                chosen.push({
-                    ...base,
-                    selected: true,
-                    mask_mode: mode
-                });
+                chosen.push(Object.assign({}, base, { selected: true, mask_mode: mode }));
             }
         });
         document.getElementById('selectedSensorsInput').value = JSON.stringify(chosen);
@@ -650,8 +711,12 @@
 
     document.getElementById('shieldForm').addEventListener('submit', function () {
         serializeChosenSensors();
+        const btn = document.getElementById('runBtn');
+        btn.disabled = true;
+        btn.textContent = 'Working… please wait';
     });
 
+    /* Before/after slider */
     function syncSliderWidth() {
         const container = document.getElementById('comparisonContainer');
         const afterImg = document.getElementById('afterImg');
@@ -663,12 +728,17 @@
 
     function adjustSlider(val) {
         const sliderAfter = document.getElementById('sliderAfter');
-        if (sliderAfter) {
-            sliderAfter.style.width = val + '%';
-        }
+        if (sliderAfter) sliderAfter.style.width = val + '%';
     }
 
-    window.addEventListener('load', syncSliderWidth);
+    window.addEventListener('load', function () {
+        syncSliderWidth();
+        // if the server sent scan results back, show them
+        if (scannedSensorsData.length) renderSensorChecklist(scannedSensorsData);
+        // after a result, jump to it
+        const result = document.getElementById('result');
+        if (result) result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     window.addEventListener('resize', syncSliderWidth);
 </script>
 </body>
