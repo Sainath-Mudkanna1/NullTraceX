@@ -178,7 +178,7 @@ def get_client_ip():
         return forwarded.split(",")[0].strip()
     return request.remote_addr or "unknown"
 
-    def record_private_ip_if_needed(ip_address, source="request", note=""):
+def record_private_ip_if_needed(ip_address, source="request", note=""):
     cleaned = (ip_address or "").strip()
     if cleaned and is_private_ip(cleaned):
         with STATE_LOCK:
