@@ -175,8 +175,27 @@ app.jinja_env.globals["csrf_token"] = get_csrf_token
 def get_client_ip():
     forwarded = request.headers.get("X-Forwarded-For")
     if forwarded:
-        return forwarded.split(",")[-1].strip()
+        return forwarded.split(",")[0].strip()
     return request.remote_addr or "unknown"
+
+    def record_private_ip_if_needed(ip_address, source="request", note=""):
+    cleaned = (ip_address or "").strip()
+    if cleaned and is_private_ip(cleaned):
+        with STATE_LOCK:
+            save_private_ip_record(
+                cleaned,
+                source=source,
+                note=note or f"Seen on {request.path}",
+            )
+
+
+@app.before_request
+def track_incoming_private_ips():
+    # Skip static assets and health checks if you only want app traffic
+    if request.path.startswith("/static/"):
+        return
+    ip = get_client_ip()
+    record_private_ip_if_needed(ip, source="http_request", note=f"{request.method} {request.path}")
 
 
 def cleanup_directory(folder_path, ttl_seconds=FILE_TTL_SECONDS, max_files=MAX_FILES_PER_DIR):

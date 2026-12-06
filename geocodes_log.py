@@ -3,8 +3,9 @@ import ipaddress
 import json
 import os
 import time
+import urllib.error
+import urllib.request
 from datetime import datetime
-import requests
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LOG_FILE = os.path.join(BASE_DIR, "logs", "usage_logs.csv")
@@ -12,24 +13,28 @@ UPDATED_LOG_FILE = os.path.join(BASE_DIR, "logs", "usage_logs_with_location.csv"
 PRIVATE_IPS_FILE = os.path.join(BASE_DIR, "logs", "private_ips.json")
 
 
-def is_private_ip(ip):
-    """Checks if an IP is a local loopback, link-local, or private network address."""
-    if not ip:
-        return True
-    cleaned = str(ip).strip()
+def _clean_ip(ip_address):
+    cleaned = str(ip_address or "").strip()
     if cleaned.startswith("'"):
         cleaned = cleaned[1:].strip()
+    if "," in cleaned:
+        cleaned = cleaned.split(",")[0].strip()
+    return cleaned
+
+
+def is_private_ip(ip):
+    """Checks if an IP is a local loopback, link-local, or private network address."""
+    cleaned = _clean_ip(ip)
     if not cleaned or cleaned.lower() in {"127.0.0.1", "localhost", "::1", "unknown"}:
         return True
 
     try:
         addr = ipaddress.ip_address(cleaned)
-        if addr.is_private or addr.is_loopback or addr.is_link_local:
+        if addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_unspecified:
             return True
     except ValueError:
         pass
 
-    # Check standard private IPv4 ranges (10.x, 192.168.x, 172.16-31.x)
     parts = cleaned.split(".")
     if len(parts) == 4:
         try:
@@ -44,13 +49,6 @@ def is_private_ip(ip):
             pass
 
     return False
-
-
-def _clean_ip(ip_address):
-    cleaned = str(ip_address or "").strip()
-    if cleaned.startswith("'"):
-        cleaned = cleaned[1:].strip()
-    return cleaned
 
 
 def _sanitize_csv_cell(value):
@@ -133,20 +131,21 @@ def get_location_from_ip(ip_address, cache=None):
         return cache[cleaned_ip]
 
     location_result = "Geolocation Unavailable"
+    url = f"https://ipapi.co/{cleaned_ip}/json/"
     try:
-        # Querying ipapi.co free tier (rate limit ~45 requests/minute)
-        response = requests.get(f"https://ipapi.co/{cleaned_ip}/json/", timeout=5)
-        if response.status_code == 200:
-            data = response.json()
-            if "error" in data:
-                location_result = f"Lookup Failed: {data.get('reason', 'Unknown')}"
-            else:
-                city = data.get("city", "Unknown")
-                region = data.get("region", "Unknown")
-                country = data.get("country_name", "Unknown")
-                org = data.get("org", "Unknown ISP")
-                location_result = f"{city}, {region}, {country} ({org})"
-    except Exception as e:
+        req = urllib.request.Request(url, headers={"User-Agent": "NullTraceX-Logger/1.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            if resp.status == 200:
+                data = json.loads(resp.read().decode("utf-8"))
+                if data.get("error"):
+                    location_result = f"Lookup Failed: {data.get('reason', 'Unknown')}"
+                else:
+                    city = data.get("city", "Unknown")
+                    region = data.get("region", "Unknown")
+                    country = data.get("country_name", "Unknown")
+                    org = data.get("org", "Unknown ISP")
+                    location_result = f"{city}, {region}, {country} ({org})"
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as e:
         print(f"Error fetching IP {cleaned_ip}: {e}")
 
     if cache is not None:
@@ -169,13 +168,12 @@ def process_logs():
         if not header:
             return
 
-        # Add 'Location' column to header if not already present
         if "Location" not in header:
             header.append("Location")
 
         for row in reader:
             if len(row) > 1:
-                ip = row[1]  # IP_Address is the 2nd column
+                ip = row[1]
                 cleaned_ip = _clean_ip(ip)
                 was_cached = cleaned_ip in ip_cache
                 print(f"Processing IP: {cleaned_ip}...")
@@ -186,7 +184,6 @@ def process_logs():
                 safe_row.append(_sanitize_csv_cell(location))
                 updated_rows.append(safe_row)
 
-    # Save to a new enriched CSV file
     with open(UPDATED_LOG_FILE, mode="w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow([_sanitize_csv_cell(col) for col in header])
