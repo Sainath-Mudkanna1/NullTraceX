@@ -49,7 +49,10 @@ app = Flask(__name__)
 DEFAULT_SECRET_KEY = "dev-only-change-in-production"
 DEFAULT_ADMIN_KEY = "dev-only-admin-key"
 ON_RENDER = bool(os.environ.get("RENDER"))
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", DEFAULT_SECRET_KEY)
+app.secret_key = os.environ.get("SECRET_KEY") or os.environ.get("RENDER_SERVICE_ID") or "nulltracex-dev-fallback-key"
+app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
+app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
+app.config.setdefault("SESSION_COOKIE_SECURE", True)
 ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY", DEFAULT_ADMIN_KEY)
 
 # Safer in production: do not allow admin login with the public default key
