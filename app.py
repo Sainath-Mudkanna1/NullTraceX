@@ -105,9 +105,22 @@ OCR_PSM_MODES = (11,)  # 11 = sparse text, good for notes, cards and signs
 OCR_MIN_CONFIDENCE = 25
 DIGIT_HEAVY_MIN = 7
 
-FACE_CASCADE = cv2.CascadeClassifier(
-    cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-)
+try:
+    _cascade_dir = getattr(getattr(cv2, "data", None), "haarcascades", "")
+    _cascade_path = (
+        os.path.join(_cascade_dir, "haarcascade_frontalface_default.xml")
+        if _cascade_dir
+        else ""
+    )
+    FACE_CASCADE = (
+        cv2.CascadeClassifier(_cascade_path)
+        if hasattr(cv2, "CascadeClassifier")
+        and _cascade_path
+        and os.path.exists(_cascade_path)
+        else None
+    )
+except Exception:
+    FACE_CASCADE = None
 
 
 def _tesseract_ready():
@@ -790,7 +803,7 @@ def detect_image_sensors(image_path):
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     fallback_sensors = []
     idx = 1
-    if not FACE_CASCADE.empty():
+    if FACE_CASCADE is not None and not FACE_CASCADE.empty():
         faces = FACE_CASCADE.detectMultiScale(
             gray, scaleFactor=1.1, minNeighbors=3, minSize=(24, 24)
         )
