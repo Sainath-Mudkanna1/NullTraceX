@@ -778,10 +778,37 @@
         const container = document.getElementById('comparisonContainer');
         const afterImg = document.getElementById('afterImg');
         if (container && afterImg) {
-            afterImg.style.width = container.clientWidth + 'px';
-            afterImg.style.height = 'auto';
+            const w = container.clientWidth;
+            if (w > 0) {
+                afterImg.style.width = w + 'px';
+                afterImg.style.height = 'auto';
+            }
         }
     }
+
+    window.addEventListener('DOMContentLoaded', function () {
+        syncSliderWidth();
+        const beforeImg = document.getElementById('beforeImg');
+        const afterImg = document.getElementById('afterImg');
+        const container = document.getElementById('comparisonContainer');
+        [beforeImg, afterImg].forEach(function (img) {
+            if (!img) return;
+            img.addEventListener('load', syncSliderWidth);
+            img.addEventListener('error', function () {
+                if (container && !container.querySelector('.img-load-note')) {
+                    const note = document.createElement('div');
+                    note.className = 'img-load-note';
+                    note.style.cssText = 'position:relative;padding:24px 16px;color:#cbd5e1;font-size:0.9rem;text-align:center;';
+                    note.textContent = 'Preview image could not be loaded. Use "Download protected photo" below to view your image.';
+                    container.prepend(note);
+                }
+            });
+        });
+        if (container && window.ResizeObserver) {
+            new ResizeObserver(syncSliderWidth).observe(container);
+        }
+    });
+    window.addEventListener('load', syncSliderWidth);
 
     function adjustSlider(val) {
         const sliderAfter = document.getElementById('sliderAfter');
