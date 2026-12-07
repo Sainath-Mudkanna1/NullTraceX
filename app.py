@@ -52,7 +52,10 @@ ON_RENDER = bool(os.environ.get("RENDER"))
 app.secret_key = os.environ.get("SECRET_KEY") or os.environ.get("RENDER_SERVICE_ID") or "nulltracex-dev-fallback-key"
 app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
 app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
-app.config.setdefault("SESSION_COOKIE_SECURE", True)
+if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
+    app.config.setdefault("SESSION_COOKIE_SECURE", True)
+else:
+    app.config.setdefault("SESSION_COOKIE_SECURE", False)
 ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY", DEFAULT_ADMIN_KEY)
 
 # Safer in production: do not allow admin login with the public default key
@@ -283,6 +286,7 @@ def get_csrf_token():
     if not token:
         token = uuid.uuid4().hex
         session["_csrf_token"] = token
+        session.permanent = True
     return token
 
 
