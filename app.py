@@ -1,4 +1,4 @@
-import os
+﻿import os
 import re
 import hmac
 import json
@@ -69,12 +69,7 @@ SITE_URL = os.environ.get("SITE_URL", "https://nulltracex.onrender.com").rstrip(
 if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
-app.config.update(
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.environ.get("RENDER") is not None,
-    PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
-)
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
 
 # Cap Pillow pixel count to mitigate decompression bombs
 Image.MAX_IMAGE_PIXELS = 25_000_000
@@ -505,7 +500,6 @@ def merge_boxes(boxes):
     changed = True
     while changed:
         changed = False
-        out = []
         while boxes:
             a = boxes.pop()
             i = 0
@@ -1199,8 +1193,6 @@ def download_admin_logs():
     db_logs = _read_usage_logs_db()
     if db_logs is not None:
         lines = [LOG_HEADERS] + db_logs
-        out = []
-        import io
         buf = io.StringIO()
         writer = csv.writer(buf)
         writer.writerows(lines)

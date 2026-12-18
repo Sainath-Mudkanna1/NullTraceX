@@ -1,9 +1,9 @@
-import gc
+﻿import gc
 import os
 import re
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 try:
     import pytesseract
@@ -225,7 +225,7 @@ def scan_shield_sensors(image_path):
 
     try:
         with Image.open(image_path) as opened_img:
-            raw_img = opened_img.convert("RGB")
+            raw_img = ImageOps.exif_transpose(opened_img).convert("RGB")
         raw_img.thumbnail((1000, 1000), Image.Resampling.LANCZOS)
         arr = np.array(raw_img, dtype=np.uint8)
         del raw_img
@@ -410,7 +410,7 @@ def apply_nulltracex_shield(
     Returns (psnr_score, metrics_summary, verification_meta).
     """
     with Image.open(image_path) as opened_img:
-        raw_img = opened_img.convert("RGB")
+        raw_img = ImageOps.exif_transpose(opened_img).convert("RGB")
 
     raw_img.thumbnail((1000, 1000), Image.Resampling.LANCZOS)
     original_array = np.array(raw_img, dtype=np.uint8)

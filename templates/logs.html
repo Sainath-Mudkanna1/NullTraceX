@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -201,9 +201,10 @@
             let failed = 0;
 
             rows.forEach(row => {
-                const text = row.textContent || '';
-                const isSuccess = text.includes('SUCCESS');
-                const isFailed = text.includes('FAILED');
+                const statusCell = row.cells[row.cells.length - 1];
+                const statusText = (statusCell ? statusCell.textContent : '').trim().toUpperCase();
+                const isSuccess = statusText.includes('SUCCESS');
+                const isFailed = statusText.includes('FAILED');
                 if (isSuccess) success++;
                 if (isFailed) failed++;
                 if (row.style.display !== 'none') shown++;
@@ -222,13 +223,14 @@
 
             rows.forEach(row => {
                 const rowText = (row.textContent || '').toLowerCase();
+                const statusCell = row.cells[row.cells.length - 1];
+                const statusText = (statusCell ? statusCell.textContent : '').trim().toUpperCase();
                 const matchesQuery = !query || rowText.includes(query);
                 let matchesStatus = true;
-
                 if (status === 'SUCCESS') {
-                    matchesStatus = rowText.includes('success');
+                    matchesStatus = statusText.includes('SUCCESS');
                 } else if (status === 'FAILED') {
-                    matchesStatus = rowText.includes('failed');
+                    matchesStatus = statusText.includes('FAILED');
                 }
 
                 row.style.display = (matchesQuery && matchesStatus) ? '' : 'none';
