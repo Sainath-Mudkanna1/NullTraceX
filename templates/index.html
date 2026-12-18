@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#070a12">
+    <meta name="theme-color" content="#060911">
     <title>Hide Phone Number, Face & GPS in Photos – Free | NullTraceX</title>
     <meta name="description" content="Can AI read your photo? Hide phone numbers, faces, ID details, number plates and GPS location in seconds. Free online photo privacy tool.">
     <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, hide ID card details, protect photo from AI, photo privacy tool">
@@ -14,277 +14,281 @@
     <meta name="google-site-verification" content="3HyDALqeLcvgqijdj5i9POxGfahAfhOevt8wotRNig8">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://nulltracex.onrender.com/">
-    <meta property="og:title" content="Can AI read your phone number from your photo?">
+    <meta property="og:title" content="What does your photo leak to AI & OSINT?">
     <meta property="og:description" content="Hide faces, phone numbers, ID details, number plates and GPS location. Free. Takes about 10 seconds.">
     <meta property="og:image" content="https://nulltracex.onrender.com/static/logo.png">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Can AI read your phone number from your photo?">
+    <meta name="twitter:title" content="What does your photo leak to AI & OSINT?">
     <meta name="twitter:description" content="Hide faces, phone numbers, ID details, number plates and GPS location. Free to try.">
     <style>
         :root {
-            --bg: #070a12;
-            --card: #0e1422;
-            --card-2: #121826;
-            --inset: #090d18;
-            --border: #1e2638;
-            --accent: #3b82f6;
-            --accent-soft: #93c5fd;
-            --text: #f3f4f6;
-            --muted: #a3acba;
-            --success: #10b981;
-            --warn: #f59e0b;
-            --danger: #ef4444;
+            --bg: #060911;
+            --panel: #0c1322;
+            --panel-2: #0a101d;
+            --inset: #070c17;
+            --line: #1b2740;
+            --line-2: #263553;
+            --text: #e8edf6;
+            --muted: #8f9bb3;
+            --cyan: #22d3ee;
+            --cyan-soft: #7be3f5;
+            --emerald: #34d399;
+            --amber: #fbbf24;
+            --danger: #f87171;
+            --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+            --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
         *, *::before, *::after { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            margin: 0;
-            padding: 20px;
-            line-height: 1.5;
+            margin: 0; padding: 0 20px 40px;
+            font-family: var(--sans); color: var(--text); line-height: 1.5;
+            background-color: var(--bg);
+            background-image:
+                linear-gradient(rgba(34, 211, 238, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(34, 211, 238, 0.035) 1px, transparent 1px);
+            background-size: 36px 36px;
+            background-attachment: fixed;
         }
-        .container {
-            width: 100%;
-            max-width: 840px;
-            margin: 0 auto;
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 18px;
-            padding: 36px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+        body::after {
+            content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+            background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.018) 0 1px, transparent 1px 4px);
         }
-        :focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+        .shell { width: 100%; max-width: 940px; margin: 0 auto; }
+        :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
         .visually-hidden {
             position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
             overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
         }
-        .brand { text-align: center; margin-bottom: 8px; }
-        .brand img { width: 56px; height: 56px; object-fit: contain; border-radius: 12px; }
-        .brand-name { display: block; margin-top: 6px; color: var(--muted); font-weight: 600; font-size: 0.95rem; }
-        .hero { text-align: center; margin: 14px 0 26px; }
-        .hero h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.5px; }
-        .hero p { color: var(--muted); font-size: 1.02rem; margin: 0 auto; max-width: 600px; }
-        .hero .quick { margin-top: 10px; font-size: 0.9rem; color: var(--accent-soft); }
-        .steps {
-            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
-            list-style: none; padding: 0; margin: 0 0 24px;
+
+        /* top bar */
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 18px 0; border-bottom: 1px solid var(--line);
         }
-        .steps li {
-            background: var(--card-2); border: 1px solid var(--border);
-            border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; color: var(--muted);
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand img { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; }
+        .brand-name { font-family: var(--mono); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.2px; }
+        .status-pill {
+            font-family: var(--mono); font-size: 0.74rem; color: var(--emerald);
+            border: 1px solid rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.07);
+            padding: 3px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 7px;
         }
-        .steps strong { display: block; color: var(--text); font-size: 0.92rem; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); display: inline-block; }
+
+        /* hero */
+        .hero { padding: 40px 0 22px; }
+        .hero h1 {
+            font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.08; margin: 0 0 12px;
+            letter-spacing: -1px; font-weight: 750; max-width: 16em;
+        }
+        .hero p { margin: 0; color: var(--muted); font-size: 1.05rem; max-width: 40em; }
+
         .flash {
-            background: rgba(239, 68, 68, 0.15); border: 1px solid var(--danger);
-            color: #fecaca; padding: 12px; border-radius: 8px; margin-bottom: 20px;
-            text-align: center; font-size: 0.92rem;
+            background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.5);
+            color: #fecaca; padding: 11px 14px; border-radius: 6px; margin-bottom: 16px;
+            font-size: 0.9rem; font-family: var(--mono);
         }
-        .heads-up {
-            background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35);
-            border-radius: 10px; padding: 12px 16px; font-size: 0.88rem; color: #fde68a; margin-bottom: 20px;
+
+        /* dropzone */
+        .dropzone {
+            position: relative; display: block; cursor: pointer; overflow: hidden;
+            border: 1px dashed var(--line-2); border-radius: 8px; background: var(--panel);
+            padding: 34px 20px; text-align: center; transition: border-color .15s ease, background .15s ease;
         }
-        .heads-up strong { color: #fef3c7; }
-        .upload-card {
-            border: 2px dashed var(--border); border-radius: 12px;
-            padding: 24px 20px; background: var(--inset); transition: border-color 0.2s ease;
+        .dropzone:hover, .dropzone.dragover, .dropzone:focus-within {
+            border-color: var(--cyan); background: #0d1628;
         }
-        .upload-card:hover, .upload-card:focus-within { border-color: var(--accent); }
-        .upload-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-        .custom-file-upload, .scan-btn {
-            display: inline-flex; align-items: center; gap: 8px;
-            padding: 12px 22px; border-radius: 8px; cursor: pointer;
-            font-weight: 600; font-size: 0.95rem; font-family: inherit;
-            transition: background 0.2s ease;
+        .dropzone .dz-icon {
+            width: 44px; height: 44px; margin: 0 auto 10px; border: 1px solid var(--line-2);
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            color: var(--cyan); font-size: 1.3rem; background: var(--inset);
         }
-        .custom-file-upload { background: #1e293b; color: #7db4ff; border: 1px solid var(--border); }
-        .custom-file-upload:hover { background: #334155; }
-        .scan-btn { background: #132238; color: var(--accent-soft); border: 1px solid rgba(59, 130, 246, 0.45); }
-        .scan-btn:hover { background: #1d3557; }
-        .scan-btn:disabled { opacity: 0.6; cursor: wait; }
-        .file-name { text-align: center; color: var(--muted); font-size: 0.88rem; margin-top: 10px; }
-        .scan-status { text-align: center; color: var(--accent-soft); font-size: 0.88rem; margin-top: 6px; min-height: 1.3em; }
-        .controls-group {
-            margin-top: 16px; background: var(--card-2); padding: 16px;
-            border-radius: 10px; border: 1px solid var(--border);
+        .dz-title { font-weight: 650; font-size: 1.05rem; }
+        .dz-sub { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+        .dropzone.scanning::after {
+            content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            animation: sweep 1.2s linear infinite;
         }
-        .controls-group > label, .controls-group > .group-title {
-            display: block; font-size: 0.9rem; color: var(--text); font-weight: 600; margin-bottom: 8px;
+        @keyframes sweep { from { top: 0; } to { top: 100%; } }
+
+        .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+        .scan-btn {
+            display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+            background: var(--cyan); color: #04151a; border: 1px solid var(--cyan);
+            padding: 11px 20px; border-radius: 6px; font-weight: 700; font-size: 0.95rem; font-family: inherit;
         }
-        .hint { font-size: 0.82rem; color: var(--muted); margin: 6px 0 0; }
-        select, input[type="range"] {
-            width: 100%; background: var(--bg); color: var(--text);
-            border: 1px solid var(--border); padding: 10px 12px; border-radius: 6px;
-            font-size: 0.95rem; font-family: inherit;
+        .scan-btn:hover { background: var(--cyan-soft); }
+        .scan-btn:disabled { opacity: .6; cursor: wait; }
+        .file-name { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); flex: 1; min-width: 180px; word-break: break-all; }
+        .file-name strong { color: var(--text); font-weight: 600; }
+        .scan-status { font-family: var(--mono); font-size: 0.8rem; color: var(--cyan); min-height: 1.3em; margin-top: 8px; }
+
+        /* telemetry strip */
+        .telemetry {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 18px 0 0; padding: 0;
+            list-style: none; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); overflow: hidden;
         }
+        .telemetry li { padding: 11px 14px; border-right: 1px solid var(--line); }
+        .telemetry li:last-child { border-right: 0; }
+        .tel-name { display: block; font-size: 0.84rem; font-weight: 600; }
+        .tel-state { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; }
+
+        /* inspector modules */
+        .inspector { margin-top: 22px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
+        .stack { display: flex; flex-direction: column; gap: 14px; }
+        .module { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+        .module-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 10px 14px; border-bottom: 1px solid var(--line);
+        }
+        .module-title { font-family: var(--mono); font-size: 0.8rem; color: var(--cyan-soft); font-weight: 600; }
+        .module-body { padding: 14px; }
+        .sensor-count { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); }
         .sensor-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+        .sensor-toolbar[hidden] { display: none; }
         .mini-btn {
-            background: #1e293b; color: #7db4ff; border: 1px solid var(--border);
-            padding: 6px 12px; border-radius: 6px; font-size: 0.82rem; font-weight: 600;
-            cursor: pointer; font-family: inherit;
+            background: var(--inset); color: var(--cyan-soft); border: 1px solid var(--line-2);
+            padding: 5px 11px; border-radius: 4px; font-size: 0.78rem; font-weight: 600;
+            cursor: pointer; font-family: var(--mono);
         }
-        .mini-btn:hover { background: #334155; }
-        .sensor-count { margin-left: auto; font-size: 0.82rem; color: var(--muted); }
-        .sensor-groups { display: flex; flex-direction: column; gap: 10px; }
-        .sensor-group-card {
-            background: var(--inset); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
-        }
+        .mini-btn:hover { border-color: var(--cyan); }
+        .sensor-toolbar .sensor-count { margin-left: auto; }
+        .sensor-groups { display: flex; flex-direction: column; gap: 8px; }
+        .empty-note { color: var(--muted); font-size: 0.88rem; }
+        .sensor-group-card { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
         .sensor-group-head {
-            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-            gap: 10px; padding: 10px 12px;
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px;
         }
         .group-toggle {
-            display: flex; align-items: center; gap: 10px; cursor: pointer;
-            flex: 1; min-width: 180px; font-size: 0.92rem; font-weight: 600; color: var(--text);
+            display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-width: 170px;
+            font-size: 0.9rem; font-weight: 600;
         }
         .group-actions { display: flex; align-items: center; gap: 8px; }
-        .sensor-mode-select { width: auto; min-width: 120px; padding: 6px 10px; font-size: 0.85rem; }
+        .sensor-mode-select { width: auto; min-width: 110px; padding: 5px 8px; font-size: 0.8rem; font-family: var(--mono); }
         .detail-btn {
-            background: #131b2e; color: var(--muted); border: 1px solid var(--border);
-            border-radius: 6px; padding: 6px 10px; font-size: 0.8rem; font-weight: 600;
-            cursor: pointer; font-family: inherit;
+            background: transparent; color: var(--muted); border: 1px solid var(--line-2);
+            border-radius: 4px; padding: 5px 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer; font-family: var(--mono);
         }
-        .detail-btn:hover { color: var(--text); border-color: var(--accent); }
+        .detail-btn:hover { color: var(--text); border-color: var(--cyan); }
         .sensor-sublist {
-            display: none; flex-direction: column; gap: 6px;
-            padding: 8px 12px 12px 38px; border-top: 1px solid var(--border); background: var(--bg);
+            display: none; flex-direction: column; gap: 6px; padding: 8px 12px 10px 36px;
+            border-top: 1px solid var(--line); background: var(--bg);
         }
         .sensor-sublist.open { display: flex; }
-        .sensor-subrow {
-            display: flex; align-items: center; justify-content: space-between; gap: 10px;
-            font-size: 0.85rem; color: var(--muted); padding: 2px 0;
-        }
+        .sensor-subrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.84rem; }
         .sensor-subrow label { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text); }
-        .sensor-subrow input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
-        .sensor-toggle input, .checkbox-group input, .group-toggle input {
-            width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0;
-        }
-        .empty-note { color: var(--muted); font-size: 0.9rem; }
-        .checkbox-group { display: flex; flex-direction: column; gap: 10px; font-size: 0.92rem; }
-        .checkbox-group label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-        .action-btn {
-            width: 100%; background: var(--success); color: #04130d; border: none;
-            padding: 14px; font-size: 1.05rem; font-weight: 700; border-radius: 8px;
-            cursor: pointer; margin-top: 20px; font-family: inherit;
-            transition: opacity 0.2s ease, transform 0.1s ease;
-        }
-        .action-btn:hover { opacity: 0.92; transform: translateY(-1px); }
-        .action-btn:disabled { opacity: 0.7; cursor: wait; transform: none; }
+        .sensor-subrow input { width: 15px; height: 15px; accent-color: var(--cyan); cursor: pointer; }
+        .group-toggle input, .checkbox-group input { width: 17px; height: 17px; accent-color: var(--cyan); cursor: pointer; flex-shrink: 0; }
 
-        /* FIXED COMPARISON SLIDER */
-        .result { margin-top: 28px; }
-        .result h2 { font-size: 1.2rem; margin: 0 0 10px; }
+        .controls-group + .controls-group { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+        .controls-group > label, .group-title { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; }
+        .hint { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; }
+        select {
+            width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line-2);
+            padding: 9px 10px; border-radius: 5px; font-size: 0.9rem; font-family: inherit;
+        }
+        input[type="range"] { width: 100%; accent-color: var(--cyan); }
+        .checkbox-group { display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem; }
+        .checkbox-group label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        #slider-val { font-family: var(--mono); color: var(--cyan-soft); }
+
+        .action-btn {
+            width: 100%; margin-top: 16px; background: var(--emerald); color: #03150d;
+            border: 1px solid var(--emerald); padding: 14px; font-size: 1rem; font-weight: 700;
+            border-radius: 6px; cursor: pointer; font-family: inherit;
+        }
+        .action-btn:hover { filter: brightness(1.08); }
+        .action-btn:disabled { opacity: .7; cursor: wait; }
+
+        /* result + slider */
+        .result { margin-top: 30px; }
+        .result-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        .result h2 { font-size: 1.2rem; margin: 0; }
+        .src-chip { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 3px 9px; word-break: break-all; }
         .slider-container {
-            position: relative; width: 100%; overflow: hidden;
-            border-radius: 10px; border: 1px solid var(--border); background: #000;
-            user-select: none; -webkit-user-select: none;
+            position: relative; width: 100%; overflow: hidden; border-radius: 8px;
+            border: 1px solid var(--line-2); background: #000; user-select: none; -webkit-user-select: none;
         }
-        .slider-container #beforeImg {
-            width: 100%; height: auto; display: block;
-        }
-        .slider-after {
-            position: absolute; top: 0; left: 0; width: 50%; height: 100%;
-            overflow: hidden; pointer-events: none;
-        }
-        .slider-after #afterImg {
-            position: absolute; top: 0; left: 0;
-            height: 100%; width: 100%; object-fit: cover; max-width: none; display: block;
-        }
+        .slider-container #beforeImg { width: 100%; height: auto; display: block; }
+        .slider-after { position: absolute; top: 0; left: 0; width: 50%; height: 100%; overflow: hidden; pointer-events: none; }
+        .slider-after #afterImg { position: absolute; top: 0; left: 0; height: 100%; width: 100%; object-fit: cover; max-width: none; display: block; }
         .slider-divider {
-            position: absolute; top: 0; bottom: 0; left: 50%;
-            width: 2px; background: #ffffff; transform: translateX(-50%);
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.85);
-            pointer-events: none; z-index: 2;
+            position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--cyan);
+            transform: translateX(-50%); box-shadow: 0 0 8px rgba(0,0,0,.8); pointer-events: none; z-index: 2;
         }
         .slider-divider::after {
-            content: "↔";
-            position: absolute; top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            width: 34px; height: 34px; border-radius: 50%;
-            background: rgba(14, 20, 34, 0.9); color: #fff;
-            border: 2px solid #fff;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 15px; font-weight: 700;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+            content: "↔"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 32px; height: 32px; border-radius: 50%; background: rgba(6, 9, 17, 0.92); color: var(--cyan);
+            border: 1px solid var(--cyan); display: flex; align-items: center; justify-content: center; font-size: 14px;
         }
-        .slider-tag {
-            position: absolute; top: 10px; padding: 3px 10px; border-radius: 999px;
-            background: rgba(0, 0, 0, 0.72); font-size: 0.78rem; z-index: 1; pointer-events: none;
+        .hud-pill {
+            position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: none;
+            display: inline-flex; align-items: stretch; font-family: var(--mono); font-size: 0.72rem; font-weight: 700;
+            border: 1px solid var(--line-2); border-radius: 4px; overflow: hidden; background: rgba(6, 9, 17, 0.88);
         }
-        .slider-tag.left { left: 10px; }
-        .slider-tag.right { right: 10px; }
+        .hud-pill span { padding: 3px 10px; }
+        .hud-pill .seg-after { color: var(--emerald); border-right: 1px solid var(--line-2); }
+        .hud-pill .seg-before { color: var(--amber); }
         .slider-range {
-            position: absolute; inset: 0; width: 100%; height: 100%;
-            margin: 0; padding: 0; opacity: 0;
-            cursor: ew-resize; z-index: 3; touch-action: pan-y;
+            position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
+            opacity: 0; cursor: ew-resize; z-index: 3; touch-action: pan-y;
         }
-        .slider-help { text-align: center; font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+        .slider-help { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 7px; }
 
-        .metrics-card {
-            background: var(--card-2); border: 1px solid var(--border);
-            border-radius: 10px; padding: 16px; margin-top: 18px; font-size: 0.92rem;
-        }
-        .metrics-card h3 { margin: 0 0 8px; color: var(--accent-soft); font-size: 1rem; }
+        .metrics-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 16px; font-size: 0.92rem; }
+        .metrics-card h3 { margin: 0 0 8px; font-family: var(--mono); color: var(--cyan-soft); font-size: 0.85rem; }
         .metrics-card p { margin: 4px 0; }
         .check-first {
-            margin-top: 12px; padding: 10px 12px; border-radius: 8px;
-            background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35);
-            color: #fde68a; font-size: 0.88rem;
+            margin-top: 12px; padding: 10px 12px; border-radius: 6px; font-size: 0.86rem;
+            background: rgba(251, 191, 36, 0.07); border: 1px solid rgba(251, 191, 36, 0.35); color: #fde68a;
         }
-        .btn-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+        .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
         .download-btn, .report-btn {
-            flex: 1; min-width: 200px; text-align: center; padding: 12px;
-            border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 0.95rem;
+            flex: 1; min-width: 200px; text-align: center; padding: 12px; border-radius: 6px;
+            font-weight: 650; text-decoration: none; font-size: 0.92rem;
         }
-        .download-btn { background: var(--accent); color: #fff; }
-        .report-btn { background: #1e293b; color: #7db4ff; border: 1px solid var(--border); }
-        .download-btn:hover, .report-btn:hover { opacity: 0.9; }
-        .info { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--border); }
-        .info h2 { font-size: 1.3rem; margin: 0 0 10px; }
-        .info h3 { font-size: 1.02rem; margin: 22px 0 6px; color: var(--accent-soft); }
-        .info p, .info li { font-size: 0.95rem; color: var(--muted); }
-        .info ul { padding-left: 20px; margin: 8px 0; }
-        .info li { margin: 5px 0; }
-        .info strong { color: var(--text); }
-        details {
-            background: var(--card-2); border: 1px solid var(--border);
-            border-radius: 8px; padding: 12px 16px; margin-top: 10px;
+        .download-btn { background: var(--cyan); color: #04151a; }
+        .report-btn { background: var(--inset); color: var(--cyan-soft); border: 1px solid var(--line-2); }
+        .download-btn:hover, .report-btn:hover { filter: brightness(1.1); }
+
+        .heads-up {
+            margin-top: 24px; padding: 12px 16px; border-radius: 6px; font-size: 0.86rem; color: #fde68a;
+            background: rgba(251, 191, 36, 0.06); border: 1px solid rgba(251, 191, 36, 0.3);
         }
-        summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
-        details p { margin: 8px 0 0; }
-        .footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 28px; }
-        @media (max-width: 640px) {
-            body { padding: 10px; }
-            .container { padding: 20px 16px; }
-            .hero h1 { font-size: 1.55rem; }
-            .steps { grid-template-columns: 1fr 1fr; }
+        .heads-up strong { color: #fef3c7; }
+        .footer { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 24px; }
+
+        @media (max-width: 760px) {
+            body { padding: 0 12px 30px; }
+            .inspector { grid-template-columns: 1fr; }
+            .telemetry { grid-template-columns: 1fr 1fr; }
+            .telemetry li:nth-child(2) { border-right: 0; }
+            .telemetry li:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+            .hero { padding-top: 28px; }
         }
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
-            * { transition: none !important; }
+            * { transition: none !important; animation: none !important; }
         }
     </style>
 </head>
 <body>
-<main class="container">
-    <header>
+<main class="shell">
+    <header class="topbar">
         <div class="brand">
-            <img src="{{ url_for('static', filename='logo.png') }}" alt="NullTraceX logo" width="56" height="56">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="NullTraceX logo" width="30" height="30">
             <span class="brand-name">NullTraceX</span>
         </div>
-        <div class="hero">
-            <h1>Can AI read your phone number from your photo?</h1>
-            <p>Upload a photo. We find faces, phone numbers, ID details, number plates and hidden GPS location. You pick what to hide. Free to try.</p>
-            <div class="quick">Takes about 10 seconds.</div>
-        </div>
+        <span class="status-pill"><span class="dot"></span>scanner ready</span>
     </header>
-    <ol class="steps" aria-label="How it works">
-        <li><strong>Choose a photo</strong>One photo at a time</li>
-        <li><strong>Scan it</strong>See what is inside</li>
-        <li><strong>Pick what to hide</strong>Blur, pixelate or shield</li>
-        <li><strong>Download</strong>Hidden data removed</li>
-    </ol>
+
+    <div class="hero">
+        <h1>What does your photo leak to AI &amp; OSINT?</h1>
+        <p>Drop a photo and see the faces, numbers, plates and GPS data hiding in it, then remove them in about 10 seconds.</p>
+    </div>
+
     {% with messages = get_flashed_messages() %}
       {% if messages %}
         {% for message in messages %}
@@ -292,72 +296,102 @@
         {% endfor %}
       {% endif %}
     {% endwith %}
+
     <section id="tool" aria-label="Photo privacy tool">
         <form id="shieldForm" action="/shield" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" id="selectedSensorsInput" name="selected_sensors" value="[]">
-            <div class="upload-card">
-                <div class="upload-actions">
-                    <label for="file-upload" class="custom-file-upload">📁 Choose a photo</label>
-                    <button type="button" class="scan-btn" id="scanSensorsBtn" onclick="scanUploadedImage()">🔍 Scan my photo</button>
-                </div>
-                <input id="file-upload" class="visually-hidden" type="file" name="file" accept="image/*" onchange="inspectSingleFile(this)">
-                <div id="file-name" class="file-name">No photo chosen yet</div>
-                <div id="scan-status" class="scan-status" role="status" aria-live="polite"></div>
-                <div class="controls-group" id="sensorSelectionGroup">
-                    <span class="group-title">What we found in your photo (grouped by type)</span>
-                    <div id="sensorToolbar" class="sensor-toolbar" hidden>
-                        <button type="button" class="mini-btn" onclick="setAllSensors(true)">Select all</button>
-                        <button type="button" class="mini-btn" onclick="setAllSensors(false)">Select none</button>
-                        <span id="sensorCount" class="sensor-count" aria-live="polite"></span>
+
+            <label for="file-upload" class="dropzone" id="dropzone">
+                <div class="dz-icon" aria-hidden="true">⇪</div>
+                <div class="dz-title">Drop a photo here or click to choose</div>
+                <div class="dz-sub">One image at a time. JPG, PNG, WebP.</div>
+            </label>
+            <input id="file-upload" class="visually-hidden" type="file" name="file" accept="image/*" onchange="inspectSingleFile(this)">
+
+            <div class="cta-row">
+                <button type="button" class="scan-btn" id="scanSensorsBtn" onclick="scanUploadedImage()">🔍 Quick scan</button>
+                <div id="file-name" class="file-name">{% if original_img %}Last processed: <strong>{{ original_img }}</strong>{% else %}No photo chosen yet{% endif %}</div>
+            </div>
+            <div id="scan-status" class="scan-status" role="status" aria-live="polite"></div>
+
+            <ul class="telemetry" aria-label="What the scan checks">
+                <li><span class="tel-name">EXIF / GPS leak check</span><span class="tel-state"><span class="dot"></span>online</span></li>
+                <li><span class="tel-name">OCR / ID detection</span><span class="tel-state"><span class="dot"></span>online</span></li>
+                <li><span class="tel-name">Plate masking</span><span class="tel-state"><span class="dot"></span>online</span></li>
+                <li><span class="tel-name">Adversarial shield</span><span class="tel-state"><span class="dot"></span>online</span></li>
+            </ul>
+
+            <div class="inspector">
+                <div class="module" id="sensorSelectionGroup">
+                    <div class="module-head">
+                        <span class="module-title">detections</span>
+                        <span class="sensor-count" id="sensorCountHead"></span>
                     </div>
-                    <div id="sensorList" class="sensor-groups">
-                        <div class="empty-note">Choose a photo and press <strong>Scan my photo</strong>. Faces, text, IDs and plates will be grouped here so you can toggle whole groups fast.</div>
+                    <div class="module-body">
+                        <div id="sensorToolbar" class="sensor-toolbar" hidden>
+                            <button type="button" class="mini-btn" onclick="setAllSensors(true)">Select all</button>
+                            <button type="button" class="mini-btn" onclick="setAllSensors(false)">Select none</button>
+                            <span id="sensorCount" class="sensor-count" aria-live="polite"></span>
+                        </div>
+                        <div id="sensorList" class="sensor-groups">
+                            <div class="empty-note">Choose a photo and press <strong>Quick scan</strong>. Faces, text, IDs and plates will be grouped here so you can toggle whole groups fast.</div>
+                        </div>
                     </div>
                 </div>
-                <div class="controls-group">
-                    <label for="shield_mode">How should we protect it?</label>
-                    <select id="shield_mode" name="shield_mode">
-                        <option value="global" {% if shield_mode == 'global' %}selected{% endif %}>Noise shield (adds tiny noise to confuse AI)</option>
-                        <option value="targeted" {% if shield_mode == 'targeted' %}selected{% endif %}>Faces only (blur or pixelate faces)</option>
-                    </select>
-                </div>
-                <div class="controls-group">
-                    <span class="group-title">Extra checks</span>
-                    <div class="checkbox-group">
-                        <label><input type="checkbox" name="ocr_redaction" {% if ocr_redaction is not defined or ocr_redaction %}checked{% endif %}> Hide text and ID details (phone numbers, ID numbers)</label>
-                        <label><input type="checkbox" name="plate_privacy" {% if plate_privacy is not defined or plate_privacy %}checked{% endif %}> Hide car number plates</label>
+
+                <div class="stack">
+                    <div class="module">
+                        <div class="module-head"><span class="module-title">protection</span></div>
+                        <div class="module-body">
+                            <div class="controls-group">
+                                <label for="shield_mode">How should we protect it?</label>
+                                <select id="shield_mode" name="shield_mode">
+                                    <option value="global" {% if shield_mode == 'global' %}selected{% endif %}>Noise shield (adds tiny noise to confuse AI)</option>
+                                    <option value="targeted" {% if shield_mode == 'targeted' %}selected{% endif %}>Faces only (blur or pixelate faces)</option>
+                                </select>
+                            </div>
+                            <div class="controls-group">
+                                <span class="group-title">Extra checks</span>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" name="ocr_redaction" {% if ocr_redaction is not defined or ocr_redaction %}checked{% endif %}> Hide text and ID details (phone numbers, ID numbers)</label>
+                                    <label><input type="checkbox" name="plate_privacy" {% if plate_privacy is not defined or plate_privacy %}checked{% endif %}> Hide car number plates</label>
+                                </div>
+                            </div>
+                            <div class="controls-group">
+                                <label for="noise_slider">Noise strength: <span id="slider-val">{{ noise_scale if noise_scale is defined else '0.8' }}x</span></label>
+                                <input type="range" id="noise_slider" name="noise_scale" min="0.5" max="2.0" step="0.1" value="{{ noise_scale if noise_scale is defined else '0.8' }}" oninput="updateSlider(this.value)">
+                                <p class="hint">Higher = more AI confusion, but your photo gets grainy. Start low and compare.</p>
+                            </div>
+                        </div>
                     </div>
+                    <button type="submit" class="action-btn" id="runBtn">🛡️ Protect my photo</button>
                 </div>
-                <div class="controls-group">
-                    <label for="noise_slider">Noise strength: <span id="slider-val" style="color: var(--accent-soft);">{{ noise_scale if noise_scale is defined else '0.8' }}x</span></label>
-                    <input type="range" id="noise_slider" name="noise_scale" min="0.5" max="2.0" step="0.1" value="{{ noise_scale if noise_scale is defined else '0.8' }}" oninput="updateSlider(this.value)">
-                    <p class="hint">Higher = more AI confusion, but your photo gets grainy. Start low and compare.</p>
-                </div>
-                <button type="submit" class="action-btn" id="runBtn">🛡️ Protect my photo</button>
             </div>
         </form>
     </section>
 
     {% if original_img and shielded_img %}
     <section class="result" id="result" aria-label="Your protected photo">
-        <h2>Your protected photo</h2>
+        <div class="result-head">
+            <h2>Your protected photo</h2>
+            <span class="src-chip">source: {{ original_img }}</span>
+        </div>
         <div class="slider-container" id="comparisonContainer">
             <img src="{{ url_for('uploaded_file', filename=original_img) }}" alt="Your original photo" id="beforeImg">
             <div class="slider-after" id="sliderAfter">
                 <img src="{{ url_for('output_file', filename=shielded_img) }}" alt="Your protected photo" id="afterImg">
             </div>
             <div class="slider-divider" id="sliderDivider"></div>
-            <span class="slider-tag left">Protected</span>
-            <span class="slider-tag right">Original</span>
+            <div class="hud-pill" aria-hidden="true"><span class="seg-after">AFTER</span><span class="seg-before">BEFORE</span></div>
             <input type="range" min="0" max="100" value="50" class="slider-range" id="sliderRange"
                    aria-label="Drag to compare protected and original photo" oninput="adjustSlider(this.value)">
         </div>
-        <div class="slider-help">Drag left and right to compare.</div>
+        <div class="slider-help">Drag left and right to compare. Left shows protected, right shows original.</div>
         <div class="metrics-card">
-            <h3>What we did</h3>
-            <p>Protection type: <strong style="color: var(--accent-soft);">{{ (shield_mode or 'global').capitalize() }} shield</strong></p>
-            <p>Photo quality score (PSNR): <strong style="color: var(--success);">{{ psnr_score }} dB</strong> (higher = looks closer to the original)</p>
+            <h3>what we did</h3>
+            <p>Protection type: <strong style="color: var(--cyan-soft);">{{ (shield_mode or 'global').capitalize() }} shield</strong></p>
+            <p>Photo quality score (PSNR): <strong style="color: var(--emerald);">{{ psnr_score }} dB</strong> (higher = looks closer to the original)</p>
             <p>{{ metrics_summary }}</p>
             <div class="check-first">
                 <strong>Check before you share.</strong> Zoom in on your photo. Make sure phone numbers, ID numbers, faces and addresses are really hidden. Automatic scans can miss things.
@@ -370,11 +404,12 @@
     </section>
     {% endif %}
 
-    <div class="heads-up" style="margin-top: 24px;">
+    <div class="heads-up">
         <strong>Good to know:</strong> Blur and pixelate are the strongest ways to hide something. The noise shield is an extra layer. It can confuse some AI tools, but not all of them.
     </div>
     <p class="footer">NullTraceX: a simple photo privacy tool. Always double-check your photo before you share it.</p>
 </main>
+
 <script id="scanned-sensors-data" type="application/json">{{ (detected_sensors or []) | tojson }}</script>
 <script>
     const scannedSensorsDataEl = document.getElementById('scanned-sensors-data');
@@ -384,7 +419,7 @@
     } catch (e) {
         scannedSensorsData = [];
     }
-    const EMPTY_HTML = '<div class="empty-note">Choose a photo and press <strong>Scan my photo</strong>. Faces, text, IDs and plates will be grouped here so you can toggle whole groups fast.</div>';
+    const EMPTY_HTML = '<div class="empty-note">Choose a photo and press <strong>Quick scan</strong>. Faces, text, IDs and plates will be grouped here so you can toggle whole groups fast.</div>';
     const CATEGORY_META = {
         face: { key: 'face', title: 'Faces' },
         plate: { key: 'plate', title: 'Number plates' },
@@ -416,6 +451,8 @@
         document.getElementById('selectedSensorsInput').value = '[]';
         document.getElementById('sensorList').innerHTML = EMPTY_HTML;
         document.getElementById('sensorToolbar').hidden = true;
+        const head = document.getElementById('sensorCountHead');
+        if (head) head.textContent = '';
     }
     function inspectSingleFile(input) {
         const nameDisplay = document.getElementById('file-name');
@@ -423,7 +460,7 @@
         resetSensors();
         if (input.files && input.files.length > 0) {
             nameDisplay.innerHTML = '✅ <strong>' + escapeHtml(input.files[0].name) + '</strong> is ready.';
-            scanStatus.textContent = 'Now press "Scan my photo" to see what is inside.';
+            scanStatus.textContent = 'Press "Quick scan" to see what is inside.';
         } else {
             nameDisplay.textContent = 'No photo chosen yet';
             scanStatus.textContent = '';
@@ -432,15 +469,18 @@
     function updateSensorCount() {
         const all = document.querySelectorAll('#sensorList .sub-sensor-check');
         const on = document.querySelectorAll('#sensorList .sub-sensor-check:checked');
+        const text = on.length + ' of ' + all.length + ' selected';
         const el = document.getElementById('sensorCount');
-        if (el) el.textContent = on.length + ' of ' + all.length + ' selected';
+        if (el) el.textContent = text;
+        const head = document.getElementById('sensorCountHead');
+        if (head) head.textContent = all.length ? all.length + ' found' : '';
         document.querySelectorAll('#sensorList .sensor-group-card').forEach(function (card) {
             const boxes = card.querySelectorAll('.sub-sensor-check');
             const checked = card.querySelectorAll('.sub-sensor-check:checked');
-            const head = card.querySelector('.group-check');
-            if (head) {
-                head.checked = boxes.length > 0 && checked.length === boxes.length;
-                head.indeterminate = checked.length > 0 && checked.length < boxes.length;
+            const headBox = card.querySelector('.group-check');
+            if (headBox) {
+                headBox.checked = boxes.length > 0 && checked.length === boxes.length;
+                headBox.indeterminate = checked.length > 0 && checked.length < boxes.length;
             }
         });
     }
@@ -462,7 +502,7 @@
         listEl.innerHTML = '';
         if (!sensors || sensors.length === 0) {
             toolbar.hidden = true;
-            listEl.innerHTML = '<div class="empty-note">We did not find anything to hide. You can still run the protection below.</div>';
+            listEl.innerHTML = '<div class="empty-note">We did not find anything to hide. You can still run the protection.</div>';
             return;
         }
         const groups = {};
@@ -537,6 +577,7 @@
         const input = document.getElementById('file-upload');
         const scanStatus = document.getElementById('scan-status');
         const scanBtn = document.getElementById('scanSensorsBtn');
+        const dropzone = document.getElementById('dropzone');
         const csrfInput = document.querySelector('#shieldForm input[name="csrf_token"]');
         if (!input.files || input.files.length === 0) {
             scanStatus.textContent = 'Please choose a photo first.';
@@ -546,6 +587,7 @@
         formData.append('file', input.files[0]);
         if (csrfInput) formData.append('csrf_token', csrfInput.value);
         scanBtn.disabled = true;
+        if (dropzone) dropzone.classList.add('scanning');
         scanStatus.textContent = 'Scanning your photo...';
         try {
             const resp = await fetch('/scan', {
@@ -565,6 +607,7 @@
             scanStatus.textContent = 'Could not reach the scan service.';
         } finally {
             scanBtn.disabled = false;
+            if (dropzone) dropzone.classList.remove('scanning');
         }
     }
     document.getElementById('shieldForm').addEventListener('submit', function () {
@@ -577,6 +620,36 @@
     });
     if (scannedSensorsData.length > 0) renderSensorChecklist(scannedSensorsData);
 
+    /* drag and drop */
+    (function () {
+        const dz = document.getElementById('dropzone');
+        const input = document.getElementById('file-upload');
+        if (!dz || !input) return;
+        ['dragenter', 'dragover'].forEach(function (ev) {
+            dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('dragover'); });
+        });
+        ['dragleave', 'drop'].forEach(function (ev) {
+            dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('dragover'); });
+        });
+        dz.addEventListener('drop', function (e) {
+            const files = e.dataTransfer && e.dataTransfer.files;
+            if (!files || !files.length) return;
+            if (!files[0].type || files[0].type.indexOf('image/') !== 0) {
+                document.getElementById('scan-status').textContent = 'That file is not an image. Choose a JPG, PNG or WebP.';
+                return;
+            }
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(files[0]);
+                input.files = dt.files;
+                inspectSingleFile(input);
+            } catch (err) {
+                document.getElementById('scan-status').textContent = 'Drop not supported here. Click to choose a photo instead.';
+            }
+        });
+    })();
+
+    /* before / after slider */
     function adjustSlider(val) {
         const sliderAfter = document.getElementById('sliderAfter');
         const divider = document.getElementById('sliderDivider');
