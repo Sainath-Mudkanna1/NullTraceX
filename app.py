@@ -1,4 +1,5 @@
-﻿import os
+﻿import io
+import os
 import re
 import hmac
 import json
@@ -41,7 +42,7 @@ except ImportError:
 try:
     import pytesseract
     from pytesseract import Output as TesseractOutput
-except ImportError:  # the app still works without it; the re-check is skipped
+except ImportError:
     pytesseract = None
     TesseractOutput = None
 
@@ -49,19 +50,22 @@ app = Flask(__name__)
 DEFAULT_SECRET_KEY = "dev-only-change-in-production"
 DEFAULT_ADMIN_KEY = "dev-only-admin-key"
 ON_RENDER = bool(os.environ.get("RENDER"))
-app.secret_key = os.environ.get("SECRET_KEY") or os.environ.get("RENDER_SERVICE_ID") or "nulltracex-dev-fallback-key"
+app.secret_key = (
+    os.environ.get("SECRET_KEY")
+    or os.environ.get("RENDER_SERVICE_ID")
+    or "nulltracex-dev-fallback-key"
+)
 app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
 app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
 if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
     app.config.setdefault("SESSION_COOKIE_SECURE", True)
 else:
     app.config.setdefault("SESSION_COOKIE_SECURE", False)
-ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY", DEFAULT_ADMIN_KEY)
 
-# Safer in production: do not allow admin login with the public default key
+ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY", DEFAULT_ADMIN_KEY)
 ADMIN_LOGIN_ENABLED = not (ON_RENDER and ADMIN_SECRET_KEY == DEFAULT_ADMIN_KEY)
 if ON_RENDER and app.secret_key == DEFAULT_SECRET_KEY:
-    print("WARNING: FLASK_SECRET_KEY is not set. Set a long random value in your Render environment.")
+    print("WARNING: SECRET_KEY is not set. Set a long random value in your Render environment.")
 if not ADMIN_LOGIN_ENABLED:
     print("WARNING: ADMIN_SECRET_KEY is not set. Admin login is disabled until you set it.")
 
@@ -70,8 +74,6 @@ if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
-
-# Cap Pillow pixel count to mitigate decompression bombs
 Image.MAX_IMAGE_PIXELS = 25_000_000
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -98,13 +100,13 @@ SAFE_ASSET_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 STATE_LOCK = threading.Lock()
 _DB_READY = False
 
-# Safety re-check settings (can be changed with environment variables)
+# Safety re-check & OCR precision settings
 SAFETY_RECHECK_ENABLED = os.environ.get("NULLTRACEX_SAFETY_RECHECK", "1") != "0"
 SAFETY_MAX_PASSES = int(os.environ.get("NULLTRACEX_RECHECK_PASSES", "1"))
 OCR_TIMEOUT_SECONDS = int(os.environ.get("NULLTRACEX_OCR_TIMEOUT", "15"))
-OCR_PSM_MODES = (11,)  # 11 = sparse text, good for notes, cards and signs
-OCR_MIN_CONFIDENCE = 25
-DIGIT_HEAVY_MIN = 7
+OCR_PSM_MODES = (11,)
+OCR_MIN_CONFIDENCE = 55
+DIGIT_HEAVY_MIN = 10
 
 try:
     _cascade_dir = getattr(getattr(cv2, "data", None), "haarcascades", "")
@@ -136,8 +138,10 @@ def _tesseract_ready():
 
 TESSERACT_OK = _tesseract_ready()
 if SAFETY_RECHECK_ENABLED and not TESSERACT_OK:
-    print("NOTICE: Tesseract OCR not found. The safety re-check will be skipped. "
-          "Install pytesseract and the tesseract program to turn it on.")
+    print(
+        "NOTICE: Tesseract OCR not found. The safety re-check will be skipped. "
+        "Install pytesseract and the tesseract program to turn it on."
+    )
 
 with STATE_LOCK:
     if not os.path.exists(LOG_FILE):
@@ -151,8 +155,7 @@ with STATE_LOCK:
 def _get_db_connection():
     if not DATABASE_URL or psycopg is None:
         return None
-    conn = psycopg.connect(DATABASE_URL, connect_timeout=5)
-    return conn
+    return psycopg.connect(DATABASE_URL, connect_timeout=5)
 
 
 def _ensure_usage_logs_table(conn):
@@ -222,15 +225,7 @@ def _read_usage_logs_db():
                 )
                 rows = cur.fetchall()
         return [
-            [
-                str(r[0]),
-                str(r[1]),
-                str(r[2]),
-                str(r[3]),
-                str(r[4]),
-                str(r[5]),
-                str(r[6]),
-            ]
+            [str(r[0]), str(r[1]), str(r[2]), str(r[3]), str(r[4]), str(r[5]), str(r[6])]
             for r in rows
         ]
     except Exception as e:
@@ -261,7 +256,6 @@ _RATE_BUCKETS = defaultdict(deque)
 def is_rate_limited(bucket_key, max_requests, window_seconds):
     now = time.monotonic()
     with STATE_LOCK:
-        # keep memory small: drop old, empty buckets
         if len(_RATE_BUCKETS) > 5000:
             stale = [k for k, v in _RATE_BUCKETS.items() if not v or (now - v[-1]) > 3600]
             for k in stale:
@@ -318,7 +312,6 @@ def record_private_ip_if_needed(ip_address, source="request", note=""):
 
 @app.before_request
 def track_incoming_private_ips():
-    # Skip static assets and health checks if you only want app traffic
     if request.path.startswith("/static/"):
         return
     ip = get_client_ip()
@@ -326,7 +319,6 @@ def track_incoming_private_ips():
 
 
 def cleanup_directory(folder_path, ttl_seconds=FILE_TTL_SECONDS, max_files=MAX_FILES_PER_DIR):
-    """Prunes expired files by TTL and enforces a maximum file count per folder."""
     if not os.path.isdir(folder_path):
         return
     with STATE_LOCK:
@@ -373,7 +365,6 @@ def log_user_activity(ip_address, filename, file_size_kb, mode, psnr, status="SU
             _sanitize_csv_cell(psnr),
             _sanitize_csv_cell(status),
         ]
-
         wrote_db = _write_usage_log_db(row)
         if not wrote_db:
             with STATE_LOCK:
@@ -384,7 +375,6 @@ def log_user_activity(ip_address, filename, file_size_kb, mode, psnr, status="SU
                     if not file_exists:
                         writer.writerow(LOG_HEADERS)
                     writer.writerow(row)
-
         if ip_address and is_private_ip(ip_address):
             save_private_ip_record(
                 ip_address,
@@ -396,86 +386,78 @@ def log_user_activity(ip_address, filename, file_size_kb, mode, psnr, status="SU
 
 
 # =====================================================================
-#  SENSITIVE TEXT RULES (phone, ID, email, address, etc.)
+#  SENSITIVE TEXT RULES (high-precision PII & garbage filtering)
 # =====================================================================
+NOISE_TOKEN_RE = re.compile(r"^[^A-Za-z0-9]+$")
 PHONE_PATTERNS = [
-    # Indian mobile: 98765 43210, +91 98765 43210, 9876543210
     re.compile(r"(?<!\d)(?:\+?91[\s\-.]?)?0?[6-9]\d{4}[\s\-.]?\d{5}(?!\d)"),
-    # Indian mobile written 3-3-4: 987 654 3210
     re.compile(r"(?<!\d)(?:\+?91[\s\-.]?)?0?[6-9]\d{2}[\s\-.]?\d{3}[\s\-.]?\d{4}(?!\d)"),
-    # Any international number that starts with +
-    re.compile(r"\+\d{1,3}[\s\-.]?\(?\d{1,4}\)?(?:[\s\-.]?\d{2,5}){2,4}"),
-    # US style: (555) 123-4567
+    re.compile(r"\+\d{1,3}[\s\-.]?\(?\d{1,4}\)?(?:[\s\-.]?\d{2,4}){2,3}"),
     re.compile(r"(?<!\d)\(?\d{3}\)?[\s\-.]\d{3}[\s\-.]\d{4}(?!\d)"),
-    # Indian landline: 020-12345678
     re.compile(r"(?<!\d)0\d{2,4}[\s\-]\d{6,8}(?!\d)"),
 ]
-AADHAAR_PATTERN = re.compile(r"(?<!\d)\d{4}[\s\-]?\d{4}[\s\-]?\d{4}(?!\d)")
-CARD_PATTERN = re.compile(r"(?<!\d)\d{4}[\s\-]?\d{4}[\s\-]?\d{4}[\s\-]\d{3,4}(?!\d)")
-EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+ID_12_PATTERN = re.compile(r"(?<!\d)\d{4}[\s\-]\d{4}[\s\-]\d{4}(?!\d)")
+CARD_PATTERN = re.compile(r"(?<!\d)(?:\d{4}[\s\-]){3}\d{3,4}(?!\d)")
+EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
 PAN_PATTERN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
 IFSC_PATTERN = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b")
 PLATE_PATTERN = re.compile(r"\b[A-Z]{2}[\s\-]?\d{1,2}[\s\-]?[A-Z]{1,3}[\s\-]?\d{4}\b")
 DATE_PATTERN = re.compile(r"\b\d{1,2}[/\-.]\d{1,2}[/\-.](?:19|20)?\d{2}\b")
-ID_LABEL = re.compile(
-    r"\b(id\s*(no|number|#)|aadhaar|aadhar|uid|pan|passport|licen[cs]e|dl\s*no|voter|epic|ssn|a/c|acct|account|ifsc|policy\s*no|card\s*no)\b",
+ID_CONTEXT_RE = re.compile(
+    r"\b(uid|pan|passport|dl\s*no|licen[cs]e\s*no|voter\s*id|epic|a/c|acct|account\s*no|ifsc|policy\s*no|card\s*no)\b",
     re.I,
 )
-DOB_LABEL = re.compile(r"\b(dob|d\.o\.b|date\s*of\s*birth|birth)\b", re.I)
-NAME_LABEL = re.compile(r"\b(name|father|mother|husband|wife|s/o|d/o|w/o|c/o)\b", re.I)
-ADDRESS_WORDS = re.compile(
-    r"\b(addr|address|flat|house|h\.?\s*no|plot|road|rd|street|lane|nagar|colony|sector|apartments?|"
-    r"society|tower|building|bldg|block|near|opp|pincode|pin|dist|district|taluka|village|marg|chowk|wadi|complex)\b",
+DOB_PATTERN = re.compile(r"\b(?:dob|d\.o\.b\.?|date\s*of\s*birth)\b[:\s\-]*\d{1,2}[/\-.]\d{1,2}[/\-.](?:19|20)\d{2}\b", re.I)
+ADDR_STRONG_RE = re.compile(
+    r"\b(flat|house|h\.?\s*no\.?|plot|pincode|pin\s*code|sector|society|colony|apartment|apt|block|district|taluka)\b",
     re.I,
 )
 TEXT_SENSOR_SKIP_TYPES = {"face", "plate"}
 
 
-def _has_value_after_label(text):
-    parts = re.split(r"[:\-]", text, maxsplit=1)
-    if len(parts) == 2:
-        return len(parts[1].strip()) >= 2
-    return len(text.split()) >= 3
+def _looks_like_ocr_garbage(text):
+    t = (text or "").strip()
+    if len(t) < 2 or NOISE_TOKEN_RE.match(t):
+        return True
+    if not any(ch.isalnum() for ch in t):
+        return True
+    if len(t) <= 3 and not any(ch.isdigit() for ch in t) and not re.search(r"[AEIOUaeiou]", t):
+        return True
+    return False
 
 
 def classify_line(text, strict=False, allow_plate=True):
     """
-    Returns (kind, label) if the line looks sensitive, else None.
-    strict=True is used for automatic masking (fewer false alarms).
+    Returns (kind, label) only for high-signal PII/sensitive lines.
+    strict=True is used for automatic safety_recheck masking.
     strict=False is used to pre-tick items in the scan list.
     """
-    t = (text or "").strip()
-    if len(t) < 3:
+    t = re.sub(r"\s+", " ", (text or "").strip())
+    if len(t) < 4 or _looks_like_ocr_garbage(t):
         return None
     upper = t.upper()
     digits = re.sub(r"\D", "", t)
-    if AADHAAR_PATTERN.search(t):
-        return ("id", "ID number")
-    for rx in PHONE_PATTERNS:
-        if rx.search(t):
-            return ("phone", "Phone number")
+
     if EMAIL_PATTERN.search(t):
         return ("email", "Email")
+    if ID_12_PATTERN.search(t):
+        return ("id", "12-digit ID")
     if CARD_PATTERN.search(t):
         return ("id", "Card number")
     if PAN_PATTERN.search(upper) or IFSC_PATTERN.search(upper):
-        return ("id", "ID number")
+        return ("id", "Tax/Bank ID")
+    for rx in PHONE_PATTERNS:
+        if rx.search(t) and 10 <= len(digits) <= 15:
+            return ("phone", "Phone number")
     if allow_plate and PLATE_PATTERN.search(upper):
         return ("plate", "Number plate")
-    if ID_LABEL.search(t) and (len(digits) >= 4 or _has_value_after_label(t)):
-        return ("id", "ID details")
-    if DOB_LABEL.search(t) and (DATE_PATTERN.search(t) or len(digits) >= 4):
+    if DOB_PATTERN.search(t):
         return ("date", "Date of birth")
-    if not strict and DATE_PATTERN.search(t):
-        return ("date", "Date")
-    if NAME_LABEL.search(t) and _has_value_after_label(t):
-        return ("name", "Name")
-    if ADDRESS_WORDS.search(t):
-        if any(ch.isdigit() for ch in t) or "," in t:
-            return ("address", "Address")
-        if not strict:
-            return ("address", "Address")
-    if len(digits) >= DIGIT_HEAVY_MIN:
+    if ID_CONTEXT_RE.search(t) and len(digits) >= 5:
+        return ("id", "ID details")
+    if ADDR_STRONG_RE.search(t) and (len(digits) >= 4 or "," in t):
+        return ("address", "Address")
+    if not strict and DIGIT_HEAVY_MIN <= len(digits) <= 16:
         return ("number", "Long number")
     return None
 
@@ -484,7 +466,6 @@ def classify_line(text, strict=False, allow_plate=True):
 #  GEOMETRY HELPERS
 # =====================================================================
 def _overlap_ratio(a, b):
-    """Overlap area divided by the smaller box area. Boxes are [x, y, w, h]."""
     ax0, ay0, ax1, ay1 = a[0], a[1], a[0] + a[2], a[1] + a[3]
     bx0, by0, bx1, by1 = b[0], b[1], b[0] + b[2], b[1] + b[3]
     iw = min(ax1, bx1) - max(ax0, bx0)
@@ -496,16 +477,17 @@ def _overlap_ratio(a, b):
 
 
 def merge_boxes(boxes):
-    boxes = [list(b) for b in boxes]
+    boxes = [list(b) for b in boxes if b and b[2] > 0 and b[3] > 0]
     changed = True
     while changed:
         changed = False
+        out = []
         while boxes:
             a = boxes.pop()
             i = 0
             while i < len(boxes):
                 b = boxes[i]
-                if _overlap_ratio(a, b) > 0:
+                if _overlap_ratio(a, b) > 0.15:
                     x0 = min(a[0], b[0])
                     y0 = min(a[1], b[1])
                     x1 = max(a[0] + a[2], b[0] + b[2])
@@ -513,7 +495,6 @@ def merge_boxes(boxes):
                     a = [x0, y0, x1 - x0, y1 - y0]
                     boxes.pop(i)
                     changed = True
-                    i = 0
                 else:
                     i += 1
             out.append(a)
@@ -522,7 +503,6 @@ def merge_boxes(boxes):
 
 
 def group_words_into_lines(words):
-    """words: list of {"text": str, "bbox": [x, y, w, h], ...}. Returns lines left-to-right."""
     items = sorted(words, key=lambda wd: (wd["bbox"][1] + wd["bbox"][3] / 2.0, wd["bbox"][0]))
     lines = []
     for wd in items:
@@ -553,7 +533,7 @@ def group_words_into_lines(words):
 
 
 # =====================================================================
-#  SCAN LIST IMPROVEMENTS (merge words into lines, flag sensitive lines)
+#  SCAN LIST IMPROVEMENTS
 # =====================================================================
 def sanitize_sensors(raw, max_items=MAX_SENSORS_ACCEPTED):
     clean = []
@@ -588,7 +568,6 @@ def _sensor_text(sensor):
 
 
 def dedupe_plates(sensors):
-    """Merges plate boxes that mostly sit on top of each other."""
     plate_idx = [i for i, s in enumerate(sensors) if str(s.get("type", "")).lower() == "plate"]
     if len(plate_idx) < 2:
         return sensors
@@ -604,7 +583,7 @@ def dedupe_plates(sensors):
         if merged_into is None:
             kept[i] = dict(s)
         elif s.get("selected", True) is not False:
-            kept[merged_into]["selected"] = True  # never lose a selected mask
+            kept[merged_into]["selected"] = True
     result = []
     n = 0
     for i, s in enumerate(sensors):
@@ -626,16 +605,15 @@ def _improve_sensors(sensors):
     for s in sensors:
         stype = str(s.get("type", "")).lower()
         text = "" if stype in TEXT_SENSOR_SKIP_TYPES else _sensor_text(s)
-        if text:
+        if text and not _looks_like_ocr_garbage(text):
             words.append({"text": text, "bbox": list(s["bbox"]), "sensor": s})
-        else:
+        elif stype in TEXT_SENSOR_SKIP_TYPES:
             others.append(s)
     others = dedupe_plates(others)
     lines = group_words_into_lines(words)
     sensitive_items, normal_items = [], []
     for n, ln in enumerate(lines, 1):
         members = [w["sensor"] for w in ln["words"]]
-        any_selected = any(m.get("selected", True) is not False for m in members)
         modes = [m.get("mask_mode", "shield") for m in members]
         common_mode = max(set(modes), key=modes.count)
         x0, y0, x1, y1 = ln["box"]
@@ -650,7 +628,7 @@ def _improve_sensors(sensors):
             item.update(kind=kind, label=f"{label}: {preview}", selected=True, mask_mode="pixelate")
             sensitive_items.append(item)
         else:
-            item.update(kind="text", label=f"Text: {preview}", selected=any_selected, mask_mode=common_mode)
+            item.update(kind="text", label=f"Text: {preview}", selected=False, mask_mode=common_mode)
             normal_items.append(item)
     faces = [s for s in others if str(s.get("type", "")).lower() == "face"]
     rest = [s for s in others if str(s.get("type", "")).lower() != "face"]
@@ -662,19 +640,20 @@ def improve_sensors(sensors):
         return _improve_sensors(sensors)
     except Exception:
         traceback.print_exc()
-        return sensors  # never break scanning if this helper fails
+        return sensors
 
 
 # =====================================================================
-#  SAFETY RE-CHECK (reads the photo again and hides anything sensitive still visible)
+#  SAFETY RE-CHECK
 # =====================================================================
 def ocr_words(img_bgr):
-    """Returns [{"text", "bbox": [x, y, w, h]}] in the coordinates of img_bgr."""
+    if not TESSERACT_OK:
+        return []
     h, w = img_bgr.shape[:2]
     longest = max(h, w)
     factor = 1.0
-    if longest < 1800:
-        factor = min(2.5, 1800.0 / float(longest))
+    if longest < 1400:
+        factor = min(1.8, 1400.0 / float(longest))
     gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
     if factor > 1.01:
         gray = cv2.resize(gray, None, fx=factor, fy=factor, interpolation=cv2.INTER_CUBIC)
@@ -688,7 +667,7 @@ def ocr_words(img_bgr):
         )
         for i, raw_text in enumerate(data.get("text", [])):
             text = (raw_text or "").strip()
-            if not text:
+            if not text or _looks_like_ocr_garbage(text):
                 continue
             try:
                 conf = float(data["conf"][i])
@@ -734,7 +713,6 @@ def pixelate_box(img, box):
 
 
 def layouts_match(img_a, img_b, threshold=45.0):
-    """Quick check that two images show the same picture in the same direction."""
     try:
         a = cv2.resize(cv2.cvtColor(img_a, cv2.COLOR_BGR2GRAY), (32, 32), interpolation=cv2.INTER_AREA)
         b = cv2.resize(cv2.cvtColor(img_b, cv2.COLOR_BGR2GRAY), (32, 32), interpolation=cv2.INTER_AREA)
@@ -745,14 +723,13 @@ def layouts_match(img_a, img_b, threshold=45.0):
 
 
 def _boxes_from_input(input_path, out_img, include_plates):
-    """Reads the ORIGINAL photo (cleaner text) and maps boxes onto the output size."""
     inp = cv2.imread(input_path)
     if inp is None:
         return []
     oh, ow = out_img.shape[:2]
     ih, iw = inp.shape[:2]
     if ih == 0 or oh == 0 or abs(iw / float(ih) - ow / float(oh)) > 0.03:
-        return []  # different shape (for example rotated): skip to avoid wrong boxes
+        return []
     interp = cv2.INTER_AREA if ow < iw else cv2.INTER_CUBIC
     inp_resized = cv2.resize(inp, (ow, oh), interpolation=interp)
     if not layouts_match(inp_resized, out_img):
@@ -761,7 +738,6 @@ def _boxes_from_input(input_path, out_img, include_plates):
 
 
 def safety_recheck(input_path, output_path, include_plates=True):
-    """Returns (number_of_lines_hidden, note_for_report). Never raises."""
     if not SAFETY_RECHECK_ENABLED:
         return 0, "Safety re-check: off"
     if not TESSERACT_OK:
@@ -793,7 +769,6 @@ def safety_recheck(input_path, output_path, include_plates=True):
 
 
 def detect_image_sensors(image_path):
-    """Scans a single image via shield_engine and returns ordered sensor regions."""
     sensors = scan_shield_sensors(image_path)
     if sensors:
         return sensors
@@ -818,32 +793,10 @@ def detect_image_sensors(image_path):
                 "mask_mode": "shield",
             })
             idx += 1
-    upscaled = cv2.resize(gray, None, fx=1.5, fy=1.5, interpolation=cv2.INTER_CUBIC)
-    thresh = cv2.adaptiveThreshold(
-        upscaled, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 15, 8
-    )
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (22, 5))
-    dilated = cv2.dilate(thresh, kernel, iterations=1)
-    contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    for cnt in contours:
-        ux, uy, uw, uh = cv2.boundingRect(cnt)
-        x, y, bw, bh = int(ux / 1.5), int(uy / 1.5), int(uw / 1.5), int(uh / 1.5)
-        if bw < 26 or bh < 10 or (bw > w * 0.94 and bh > h * 0.94):
-            continue
-        fallback_sensors.append({
-            "id": f"sensor_{idx}",
-            "label": f"Data / Text Region #{idx} ({bw}x{bh}px)",
-            "type": "text_data",
-            "bbox": [max(0, x), max(0, y), min(w - max(0, x), bw), min(h - max(0, y), bh)],
-            "selected": True,
-            "mask_mode": "shield",
-        })
-        idx += 1
     return fallback_sensors
 
 
 def apply_user_sensor_masks(output_path, selected_sensors, noise_scale=1.0):
-    """Applies user-selected region masking ('shield', 'pixelate', or 'blur') onto output_path."""
     if not selected_sensors:
         return
     img = cv2.imread(output_path)
@@ -939,7 +892,6 @@ def sitemap_xml():
 
 @app.route("/scan", methods=["POST"])
 def scan_sensors():
-    """Scans a single uploaded image and returns all detected sensors in vertical order."""
     user_ip = get_client_ip()
     if is_rate_limited(f"scan:{user_ip}", max_requests=20, window_seconds=60):
         return jsonify({"error": "Rate limit reached. Please wait a moment."}), 429
@@ -983,25 +935,20 @@ def shield():
         return redirect(url_for("index"))
     cleanup_directory(app.config["UPLOAD_FOLDER"])
     cleanup_directory(app.config["OUTPUT_FOLDER"])
-
     file = request.files.get("file")
     if not file or not file.filename:
         flash("Please select one image.")
         return redirect(url_for("index"))
-
     shield_mode = request.form.get("shield_mode", "global")
     if shield_mode not in {"global", "targeted"}:
         shield_mode = "global"
-
     try:
-        noise_scale = float(request.form.get("noise_scale", 1.0))
+        noise_scale = float(request.form.get("noise_scale", 0.8))
         noise_scale = max(0.1, min(3.0, noise_scale))
     except ValueError:
-        noise_scale = 1.0
-
+        noise_scale = 0.8
     ocr_redaction = "ocr_redaction" in request.form
     plate_privacy = "plate_privacy" in request.form
-
     selected_sensors = []
     raw_sensors = request.form.get("selected_sensors", "")
     if raw_sensors:
@@ -1012,24 +959,20 @@ def shield():
                 selected_sensors = [s for s in cleaned if s.get("selected", True)]
         except json.JSONDecodeError:
             selected_sensors = []
-
     file_ext = os.path.splitext(file.filename)[1].lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         log_user_activity(user_ip, file.filename, 0, shield_mode, 0, "FAILED_INVALID_FORMAT")
         flash("Unsupported image format. Please upload JPG, JPEG, PNG, or WEBP.")
         return redirect(url_for("index"))
-
     file.seek(0, os.SEEK_END)
     file_size_kb = file.tell() / 1024
     file.seek(0)
-
     unique_id = uuid.uuid4().hex[:16]
     input_filename = f"orig_{unique_id}{file_ext}"
     output_filename = f"shielded_{unique_id}.jpg"
     input_path = os.path.join(app.config["UPLOAD_FOLDER"], input_filename)
     output_path = os.path.join(app.config["OUTPUT_FOLDER"], output_filename)
     file.save(input_path)
-
     try:
         with Image.open(input_path) as check_img:
             check_img.verify()
@@ -1042,11 +985,9 @@ def shield():
             plate_privacy=plate_privacy,
             selected_sensors=selected_sensors,
         )
-        # Extra safety: read the photo again and hide any sensitive text that is still visible
         if ocr_redaction:
             _, recheck_note = safety_recheck(input_path, output_path, include_plates=plate_privacy)
             metrics_summary = f"{metrics_summary} | {recheck_note}"
-
         log_user_activity(user_ip, file.filename, file_size_kb, shield_mode, psnr_score, "SUCCESS")
         return render_template(
             "index.html",
@@ -1055,6 +996,9 @@ def shield():
             psnr_score=psnr_score,
             metrics_summary=metrics_summary,
             shield_mode=shield_mode,
+            noise_scale=noise_scale,
+            ocr_redaction=ocr_redaction,
+            plate_privacy=plate_privacy,
             detected_sensors=selected_sensors,
         )
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as img_err:
@@ -1177,7 +1121,6 @@ def admin_private_ips():
         else:
             flash(f"IP '{target_ip}' is not a private/local IP address.")
         return redirect(url_for("admin_private_ips"))
-
     records = view_private_ip_records(print_output=False)
     return render_template(
         "private_ips.html",
