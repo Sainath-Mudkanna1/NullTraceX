@@ -30,6 +30,10 @@ MAX_FALLBACK_BLOCKS = 16
 
 _JUNK_TEXT_RE = re.compile(r"^[^A-Za-z0-9]+$")
 _PLATE_STRICT_RE = re.compile(r"\b[A-Z]{2}[\s\-]?\d{1,2}[\s\-]?[A-Z]{1,3}[\s\-]?\d{4}\b")
+_PLATE_OCR_RE = re.compile(
+    r"^(?:[A-Z]{2}[\s\-]?\d{1,2}[\s\-]?[A-Z]{0,3}[\s\-]?\d{3,4}|MH\s*00\s*XX\s*0000)$",
+    re.IGNORECASE,
+)
 
 SENSITIVE_PATTERNS = [
     re.compile(r"(?<!\d)\d{4}[\s\-]?\d{4}[\s\-]?\d{4}(?!\d)"),
@@ -228,6 +232,65 @@ def _prepare_ocr_view(gray, img_w, img_h):
     return ocr_view, work_w, work_h
 
 
+def _ocr_plate_boxes(gray, img_w, img_h):
+    if not HAS_TESSERACT or get_process_rss_mb() > RSS_SOFT_LIMIT_MB:
+        return []
+    ocr_view = None
+    try:
+        ocr_view, work_w, work_h = _prepare_ocr_view(gray, img_w, img_h)
+        data = pytesseract.image_to_data(
+            ocr_view,
+            output_type=TesseractOutput.DICT,
+            config="--oem 3 --psm 6",
+            timeout=OCR_TIMEOUT_SECONDS,
+        )
+    except Exception:
+        return []
+    finally:
+        if ocr_view is not None:
+            del ocr_view
+
+    inv_x = img_w / float(max(1, work_w))
+    inv_y = img_h / float(max(1, work_h))
+    lines = {}
+    for i, raw in enumerate(data.get("text", [])):
+        txt = (raw or "").strip()
+        if not txt:
+            continue
+        key = (
+            data.get("block_num", [0] * (i + 1))[i],
+            data.get("line_num", [0] * (i + 1))[i],
+        )
+        lines.setdefault(key, []).append((
+            txt,
+            int(data["left"][i] * inv_x),
+            int(data["top"][i] * inv_y),
+            int(data["width"][i] * inv_x),
+            int(data["height"][i] * inv_y),
+        ))
+
+    boxes = []
+    for tokens in lines.values():
+        joined = re.sub(r"\s+", " ", " ".join(t for t, *_ in tokens)).strip()
+        upper = joined.upper()
+        if _PLATE_OCR_RE.match(upper) or ("MH" in upper and "0000" in upper):
+            x1 = min(x for _, x, _, _, _ in tokens)
+            y1 = min(y for _, _, y, _, _ in tokens)
+            x2 = max(x + w for _, x, _, w, _ in tokens)
+            y2 = max(y + h for _, _, y, _, h in tokens)
+            pad_x = max(8, int((x2 - x1) * 0.12))
+            pad_y = max(6, int((y2 - y1) * 0.25))
+            bx = max(0, x1 - pad_x)
+            by = max(0, y1 - pad_y)
+            boxes.append([
+                bx,
+                by,
+                min(img_w - bx, (x2 - x1) + 2 * pad_x),
+                min(img_h - by, (y2 - y1) + 2 * pad_y),
+            ])
+    return _dedupe_boxes(boxes, iou_thresh=0.35)
+
+
 def _detect_plate_boxes(gray, img_w, img_h):
     boxes = []
     if PLATE_CASCADE is not None:
@@ -256,6 +319,7 @@ def _detect_plate_boxes(gray, img_w, img_h):
                     boxes.append([int(x), int(y), int(pw), int(ph)])
             del grad_u8, thresh
         del rect_kernel, tophat, grad_x
+    boxes.extend(_ocr_plate_boxes(gray, img_w, img_h))
     return _dedupe_boxes(boxes, iou_thresh=0.35)
 
 
@@ -265,7 +329,6 @@ def _detect_ocr_line_regions(gray, img_w, img_h):
     rss_now = get_process_rss_mb()
     if rss_now > RSS_SOFT_LIMIT_MB:
         return [], f"OCR Redaction skipped under 512MB RAM guard (RSS {rss_now:.0f} MB)"
-
     ocr_view = None
     try:
         ocr_view, work_w, work_h = _prepare_ocr_view(gray, img_w, img_h)
@@ -279,7 +342,6 @@ def _detect_ocr_line_regions(gray, img_w, img_h):
         inv_y = img_h / float(work_h)
         lines = {}
         tokens_out = []
-
         for i, raw_token in enumerate(data.get("text", [])):
             try:
                 conf = float(data["conf"][i])
@@ -302,7 +364,6 @@ def _detect_ocr_line_regions(gray, img_w, img_h):
                 data.get("line_num", [0] * (i + 1))[i],
             )
             lines.setdefault(line_key, []).append((cleaned, bbox, is_sens))
-
         sensitive_boxes = []
         for tokens in lines.values():
             line_text = " ".join(t for t, _, _ in tokens)
@@ -319,7 +380,6 @@ def _detect_ocr_line_regions(gray, img_w, img_h):
                     min(img_w, (x2 - x1) + 2 * pad_x),
                     min(img_h, (y2 - y1) + 2 * pad_y),
                 ])
-
         deduped_sensitive = _dedupe_boxes(sensitive_boxes, iou_thresh=0.4)
         return {"tokens": tokens_out, "sensitive_boxes": deduped_sensitive}, "OCR Redaction: ok"
     except Exception as ocr_err:
@@ -370,10 +430,8 @@ def scan_shield_sensors(image_path):
         del raw_img
     except Exception:
         return []
-
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
-
     if FACE_CASCADE is not None:
         faces = FACE_CASCADE.detectMultiScale(gray, scaleFactor=1.12, minNeighbors=4, minSize=(28, 28))
         for (x, y, fw, fh) in faces:
@@ -387,7 +445,6 @@ def scan_shield_sensors(image_path):
                 "sensitive": True,
             })
             idx += 1
-
     for (x, y, pw, ph) in _detect_plate_boxes(gray, img_w, img_h):
         sensors.append({
             "id": f"sensor_{idx}",
@@ -399,7 +456,6 @@ def scan_shield_sensors(image_path):
             "sensitive": True,
         })
         idx += 1
-
     ocr_tokens_found = 0
     ocr_result, _ = _detect_ocr_line_regions(gray, img_w, img_h)
     if not isinstance(ocr_result, list):
@@ -421,7 +477,6 @@ def scan_shield_sensors(image_path):
             })
             idx += 1
             ocr_tokens_found += 1
-
     if ocr_tokens_found == 0 and not sensors:
         thresh = cv2.adaptiveThreshold(
             gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 17, 10
@@ -452,7 +507,6 @@ def scan_shield_sensors(image_path):
             })
             idx += 1
         del thresh, kernel, dilated
-
     del arr, gray
     gc.collect()
     return sensors
@@ -501,7 +555,6 @@ def apply_nulltracex_shield(
     original_array = np.array(raw_img, dtype=np.uint8)
     input_sha256 = _sha256_bytes(original_array.tobytes())
     del raw_img
-
     shielded_array = original_array.copy()
     h, w, c = original_array.shape
     summary_parts = []
@@ -512,7 +565,6 @@ def apply_nulltracex_shield(
     masked_boxes = []
     plate_note = "Plate Shield: disabled"
     ocr_note = "OCR Redaction: disabled"
-
     if mode == "targeted":
         try:
             gray = cv2.cvtColor(original_array, cv2.COLOR_RGB2GRAY)
@@ -551,33 +603,27 @@ def apply_nulltracex_shield(
         shielded_array = np.clip(img_float, 0, 255).astype(np.uint8)
         del img_float
         summary_parts.append("Global Adversarial Noise Shield Applied")
-
     if plate_privacy:
         plates_masked, plate_note = _mask_license_plates(shielded_array)
         summary_parts.append(plate_note)
-
     if ocr_redaction:
         ocr_masked, ocr_note = _redact_sensitive_text(shielded_array)
         summary_parts.append(ocr_note)
-
     if selected_sensors:
         user_sensors_masked = apply_selected_sensors(
             shielded_array, selected_sensors, noise_scale_factor=noise_scale_factor, masked_boxes=masked_boxes
         )
         summary_parts.append(f"User Sensor Selection: {user_sensors_masked} region(s) masked")
-
     psnr_score = calculate_psnr(original_array, shielded_array)
     ssim_score = calculate_ssim(original_array, shielded_array)
     output_sha256 = _sha256_bytes(shielded_array.tobytes())
     del original_array
-
     shielded_img = Image.fromarray(shielded_array, mode="RGB")
     del shielded_array
     shielded_img.save(output_path, "JPEG", quality=92, optimize=True)
     exif_stripped = len(shielded_img.getexif()) == 0
     shielded_img.close()
     gc.collect()
-
     summary_parts.append(f"EXIF Stripped: {'Yes' if exif_stripped else 'No'}")
     verification_meta = {
         "mode": mode,

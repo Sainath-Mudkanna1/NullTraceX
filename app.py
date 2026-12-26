@@ -35,7 +35,6 @@ except ImportError:
     TesseractOutput = None
 
 app = Flask(__name__)
-
 DEV_FALLBACK_KEY = "nulltracex-dev-fallback-key"
 ON_RENDER = bool(os.environ.get("RENDER"))
 app.secret_key = (
@@ -61,7 +60,6 @@ UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 OUTPUT_FOLDER = os.path.join(BASE_DIR, "outputs")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(OUTPUT_FOLDER, exist_ok=True)
-
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["OUTPUT_FOLDER"] = OUTPUT_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
@@ -189,7 +187,7 @@ CARD_PATTERN = re.compile(r"(?<!\d)(?:\d{4}[\s\-]){3}\d{3,4}(?!\d)")
 EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
 PAN_PATTERN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
 IFSC_PATTERN = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b")
-PLATE_PATTERN = re.compile(r"\b[A-Z]{2}[\s\-]?\d{1,2}[\s\-]?[A-Z]{1,3}[\s\-]?\d{4}\b")
+PLATE_PATTERN = re.compile(r"\b[A-Z]{2}[\s\-]?\d{1,2}[\s\-]?[A-Z]{0,3}[\s\-]?\d{3,4}\b")
 ID_CONTEXT_RE = re.compile(
     r"\b(uid|pan|passport|dl\s*no|licen[cs]e\s*no|voter\s*id|epic|a/c|acct|account\s*no|ifsc|policy\s*no|card\s*no)\b",
     re.I,
@@ -233,7 +231,7 @@ def classify_line(text, strict=False, allow_plate=True):
     for rx in PHONE_PATTERNS:
         if rx.search(t) and 10 <= len(digits) <= 15:
             return ("phone", "Phone number")
-    if allow_plate and PLATE_PATTERN.search(upper):
+    if allow_plate and (PLATE_PATTERN.search(upper) or ("MH" in upper and "0000" in upper)):
         return ("plate", "Number plate")
     if DOB_PATTERN.search(t):
         return ("date", "Date of birth")
@@ -689,27 +687,21 @@ def shield():
     if not verify_csrf_token():
         flash("Invalid or expired form session token. Please refresh and try again.")
         return redirect(url_for("index"))
-
     cleanup_directory(app.config["UPLOAD_FOLDER"])
     cleanup_directory(app.config["OUTPUT_FOLDER"])
-
     file = request.files.get("file")
     if not file or not file.filename:
         flash("Please select one image.")
         return redirect(url_for("index"))
-
     shield_mode = request.form.get("shield_mode", "global")
     if shield_mode not in {"global", "targeted"}:
         shield_mode = "global"
-
     try:
         noise_scale = max(0.1, min(3.0, float(request.form.get("noise_scale", 0.8))))
     except ValueError:
         noise_scale = 0.8
-
     ocr_redaction = "ocr_redaction" in request.form
     plate_privacy = "plate_privacy" in request.form
-
     selected_sensors = []
     raw_sensors = request.form.get("selected_sensors", "")
     if raw_sensors:
@@ -720,23 +712,19 @@ def shield():
                 selected_sensors = [s for s in cleaned if s.get("selected", True)]
         except json.JSONDecodeError:
             selected_sensors = []
-
     file_ext = os.path.splitext(file.filename)[1].lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         flash("Unsupported image format. Please upload JPG, JPEG, PNG, or WEBP.")
         return redirect(url_for("index"))
-
     unique_id = uuid.uuid4().hex[:16]
     input_filename = f"orig_{unique_id}{file_ext}"
     output_filename = f"shielded_{unique_id}.jpg"
     input_path = os.path.join(app.config["UPLOAD_FOLDER"], input_filename)
     output_path = os.path.join(app.config["OUTPUT_FOLDER"], output_filename)
     file.save(input_path)
-
     try:
         with Image.open(input_path) as check_img:
             check_img.verify()
-
         psnr_score, metrics_summary, verification_meta = apply_nulltracex_shield(
             input_path,
             output_path,
@@ -746,21 +734,17 @@ def shield():
             plate_privacy=plate_privacy,
             selected_sensors=selected_sensors,
         )
-
         recheck_count = 0
-        if ocr_redaction:
+        if ocr_redaction or plate_privacy:
             recheck_count, recheck_note = safety_recheck(input_path, output_path, include_plates=plate_privacy)
             metrics_summary = f"{metrics_summary} | {recheck_note}"
-
         meta_record = dict(verification_meta or {})
         meta_record["recheck_masked"] = recheck_count
         with STATE_LOCK:
             REPORT_META_CACHE[output_filename] = meta_record
-
         ssim_val = meta_record.get("ssim")
         if ssim_val is not None:
             metrics_summary = f"{metrics_summary} | SSIM: {ssim_val}"
-
         return render_template(
             "index.html",
             original_img=input_filename,
@@ -796,10 +780,8 @@ def download_report(filename, psnr):
     psnr_text = psnr if re.fullmatch(r"[0-9.\-]{1,10}", psnr or "") else "N/A"
     summary = request.args.get("summary", "Processed via NullTraceX pipeline")[:500]
     summary = summary.replace("\r", " ").replace("\n", " ")
-
     with STATE_LOCK:
         meta = dict(REPORT_META_CACHE.get(filename, {}))
-
     ssim_line = f"SSIM Score: {meta['ssim']}\n" if meta.get("ssim") is not None else ""
     gps_line = (
         f"EXIF / GPS Audit: had_exif={meta.get('had_exif')}, had_gps={meta.get('had_gps')}, "
@@ -811,7 +793,6 @@ def download_report(filename, psnr):
         f"SHA-256 (output frame): {meta.get('output_sha256', 'N/A')}\n"
         if meta.get("input_sha256") or meta.get("output_sha256") else ""
     )
-
     report_content = (
         "==================================================\n"
         "NULLTRACEX PROCESSING & VERIFICATION REPORT\n"
