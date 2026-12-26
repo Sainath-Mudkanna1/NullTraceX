@@ -14,7 +14,6 @@ except ImportError:
     TesseractOutput = None
     HAS_TESSERACT = False
 
-
 RSS_SOFT_LIMIT_MB = 380.0
 MAX_OCR_DIMENSION = 1100
 OCR_MIN_CONFIDENCE = 55.0
@@ -94,7 +93,6 @@ def _pixelate_region(arr, x, y, w_box, h_box, block_divisor=9):
     x1, y1, x2, y2 = _clamp_box(x, y, w_box, h_box, w, h)
     if x2 <= x1 or y2 <= y1:
         return False
-
     roi = arr[y1:y2, x1:x2]
     bw, bh = x2 - x1, y2 - y1
     small = cv2.resize(
@@ -113,7 +111,6 @@ def _blur_region(arr, x, y, w_box, h_box, ksize=35):
     x1, y1, x2, y2 = _clamp_box(x, y, w_box, h_box, w, h)
     if x2 <= x1 or y2 <= y1:
         return False
-
     k = max(3, int(ksize) | 1)
     roi = arr[y1:y2, x1:x2]
     arr[y1:y2, x1:x2] = cv2.GaussianBlur(roi, (k, k), 0)
@@ -127,13 +124,11 @@ def _apply_frequency_perturbation(arr, x, y, w_box, h_box, scale_factor=1.0):
     x1, y1, x2, y2 = _clamp_box(x, y, w_box, h_box, w, h)
     if x2 <= x1 or y2 <= y1:
         return False
-
     bh, bw = y2 - y1, x2 - x1
     yy, xx = np.mgrid[0:bh, 0:bw]
     checker = np.where(((xx + yy) % 2) == 0, 1.0, -1.0).astype(np.float32)
     hf_noise = np.random.normal(loc=0.0, scale=6.0 * scale_factor, size=(bh, bw, c)).astype(np.float32)
     hf_noise += checker[:, :, None] * (3.5 * scale_factor)
-
     region_f = arr[y1:y2, x1:x2].astype(np.float32) + hf_noise
     arr[y1:y2, x1:x2] = np.clip(region_f, 0, 255).astype(np.uint8)
     del yy, xx, checker, hf_noise, region_f
@@ -185,12 +180,10 @@ def _mask_license_plates(arr):
     """Detects candidate license plates and pixelates them. Returns (masked_count, status_note)."""
     if PLATE_CASCADE is None:
         return 0, "Plate Shield: cascade unavailable (0 masked)"
-
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
     plates = PLATE_CASCADE.detectMultiScale(gray, scaleFactor=1.12, minNeighbors=5, minSize=(48, 16))
     del gray
-
     masked_count = 0
     for (x, y, pw, ph) in plates:
         if pw > img_w * 0.65 or ph > img_h * 0.35:
@@ -202,7 +195,6 @@ def _mask_license_plates(arr):
         pad_y = int(ph * 0.08)
         if _pixelate_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, block_divisor=8):
             masked_count += 1
-
     return masked_count, f"Plate Shield: {masked_count} region(s) masked"
 
 
@@ -210,30 +202,25 @@ def _redact_sensitive_text(arr):
     """Runs OCR if available and within RSS budget, filters sensitive tokens, and masks boxes."""
     if not HAS_TESSERACT:
         return 0, "OCR Redaction: pytesseract not installed (0 auto-redacted)"
-
     rss_now = get_process_rss_mb()
     if rss_now > RSS_SOFT_LIMIT_MB:
         return 0, f"OCR Redaction skipped under 512MB RAM guard (RSS {rss_now:.0f} MB)"
-
     ocr_view = None
     try:
         orig_h, orig_w, _ = arr.shape
         gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
         ocr_view, work_w, work_h = _prepare_ocr_view(gray, orig_w, orig_h)
         del gray
-
         data = pytesseract.image_to_data(
             ocr_view,
             output_type=TesseractOutput.DICT,
             config="--oem 3 --psm 11",
             timeout=OCR_TIMEOUT_SECONDS,
         )
-
         inv_x = orig_w / float(work_w)
         inv_y = orig_h / float(work_h)
         masked_count = 0
         n_boxes = len(data.get("text", []))
-
         for i in range(n_boxes):
             token = data["text"][i]
             try:
@@ -242,17 +229,14 @@ def _redact_sensitive_text(arr):
                 conf = -1.0
             if not _is_valid_ocr_token(token, conf) or not _is_sensitive_token(token):
                 continue
-
             x = int(data["left"][i] * inv_x)
             y = int(data["top"][i] * inv_y)
             w_box = int(data["width"][i] * inv_x)
             h_box = int(data["height"][i] * inv_y)
-
             pad_x = max(4, int(w_box * 0.14))
             pad_y = max(4, int(h_box * 0.22))
             if _pixelate_region(arr, x - pad_x, y - pad_y, w_box + 2 * pad_x, h_box + 2 * pad_y, block_divisor=7):
                 masked_count += 1
-
         return masked_count, f"OCR Redaction: {masked_count} sensitive region(s) masked"
     except Exception as ocr_err:
         return 0, f"OCR Redaction skipped ({type(ocr_err).__name__}: {ocr_err})"
@@ -263,12 +247,9 @@ def _redact_sensitive_text(arr):
 
 
 def scan_shield_sensors(image_path):
-    """
-    Scans a single image across faces, license plates, and high-confidence text/PII regions.
-    """
+    """Scans a single image across faces, license plates, and high-confidence text/PII regions."""
     sensors = []
     idx = 1
-
     try:
         with Image.open(image_path) as opened_img:
             raw_img = ImageOps.exif_transpose(opened_img).convert("RGB")
@@ -277,7 +258,6 @@ def scan_shield_sensors(image_path):
         del raw_img
     except Exception:
         return []
-
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
 
@@ -320,7 +300,7 @@ def scan_shield_sensors(image_path):
             })
             idx += 1
 
-    # 3. High-precision OCR token scan (only keeps valid tokens; auto-selects PII)
+    # 3. High-precision OCR token scan
     ocr_tokens_found = 0
     rss_now = get_process_rss_mb()
     if HAS_TESSERACT and rss_now <= RSS_SOFT_LIMIT_MB:
@@ -335,7 +315,6 @@ def scan_shield_sensors(image_path):
             )
             inv_x = img_w / float(work_w)
             inv_y = img_h / float(work_h)
-
             for i, token in enumerate(data.get("text", [])):
                 try:
                     conf = float(data["conf"][i])
@@ -377,7 +356,6 @@ def scan_shield_sensors(image_path):
         kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (28, 6))
         dilated = cv2.dilate(thresh, kernel, iterations=1)
         contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
         candidates = []
         for cnt in contours:
             bx, by, bw, bh = cv2.boundingRect(cnt)
@@ -388,7 +366,6 @@ def scan_shield_sensors(image_path):
             if aspect < 2.0 or aspect > 18.0:
                 continue
             candidates.append((area, bx, by, bw, bh))
-
         candidates.sort(reverse=True)
         for area, bx, by, bw, bh in candidates[:MAX_FALLBACK_BLOCKS]:
             sensors.append({
@@ -409,13 +386,9 @@ def scan_shield_sensors(image_path):
 
 
 def apply_selected_sensors(arr, selected_sensors, noise_scale_factor=1.0):
-    """
-    Applies user-selected sensor masks ('shield', 'pixelate', or 'blur') onto arr.
-    Returns count of applied sensor regions.
-    """
+    """Applies user-selected sensor masks ('shield', 'pixelate', or 'blur') onto arr."""
     if not selected_sensors:
         return 0
-
     applied = 0
     for item in selected_sensors:
         if not isinstance(item, dict) or not item.get("selected", True):
@@ -425,17 +398,14 @@ def apply_selected_sensors(arr, selected_sensors, noise_scale_factor=1.0):
             continue
         x, y, bw, bh = [int(v) for v in bbox]
         mode = item.get("mask_mode", "shield")
-
         if mode == "blur":
             ok = _blur_region(arr, x, y, bw, bh, ksize=35)
         elif mode == "pixelate":
             ok = _pixelate_region(arr, x, y, bw, bh, block_divisor=8)
         else:
             ok = _apply_frequency_perturbation(arr, x, y, bw, bh, scale_factor=noise_scale_factor)
-
         if ok:
             applied += 1
-
     return applied
 
 
@@ -448,19 +418,15 @@ def apply_nulltracex_shield(
     plate_privacy=False,
     selected_sensors=None,
 ):
-    """
-    NullTraceX Dual-Engine Processing Suite tuned for constrained 512MB RAM hosts.
-    Returns (psnr_score, metrics_summary, verification_meta).
-    """
+    """NullTraceX Dual-Engine Processing Suite tuned for constrained 512MB RAM hosts."""
     with Image.open(image_path) as opened_img:
         raw_img = ImageOps.exif_transpose(opened_img).convert("RGB")
-
     raw_img.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
     original_array = np.array(raw_img, dtype=np.uint8)
     del raw_img
-
     shielded_array = original_array.copy()
     h, w, c = original_array.shape
+
     summary_parts = []
     faces_masked = 0
     plates_masked = 0
@@ -478,7 +444,6 @@ def apply_nulltracex_shield(
                 else []
             )
             del gray
-
             for (x, y, fw, fh) in faces:
                 pixelated = _pixelate_region(shielded_array, x, y, fw, fh, block_divisor=10)
                 perturbed = _apply_frequency_perturbation(
@@ -497,16 +462,13 @@ def apply_nulltracex_shield(
         fine_noise = np.random.normal(loc=0.0, scale=10.0 * noise_scale_factor, size=(h, w, c)).astype(np.float32)
         img_float += fine_noise
         del fine_noise
-
         coarse_small = np.random.normal(
             loc=0.0, scale=8.0 * noise_scale_factor, size=(max(1, h // 4), max(1, w // 4), c)
         ).astype(np.float32)
         coarse_noise = cv2.resize(coarse_small, (w, h), interpolation=cv2.INTER_LINEAR)
         del coarse_small
-
         img_float += coarse_noise
         del coarse_noise
-
         shielded_array = np.clip(img_float, 0, 255).astype(np.uint8)
         del img_float
         summary_parts.append("Global Adversarial Noise Shield Applied")
@@ -514,11 +476,9 @@ def apply_nulltracex_shield(
     if plate_privacy:
         plates_masked, plate_note = _mask_license_plates(shielded_array)
         summary_parts.append(plate_note)
-
     if ocr_redaction:
         ocr_masked, ocr_note = _redact_sensitive_text(shielded_array)
         summary_parts.append(ocr_note)
-
     if selected_sensors:
         user_sensors_masked = apply_selected_sensors(
             shielded_array, selected_sensors, noise_scale_factor=noise_scale_factor
@@ -527,16 +487,14 @@ def apply_nulltracex_shield(
 
     psnr_score = calculate_psnr(original_array, shielded_array)
     del original_array
-
     shielded_img = Image.fromarray(shielded_array, mode="RGB")
     del shielded_array
     shielded_img.save(output_path, "JPEG", quality=92, optimize=True)
-
     exif_stripped = len(shielded_img.getexif()) == 0
     shielded_img.close()
     gc.collect()
-    summary_parts.append(f"EXIF Stripped: {'Yes' if exif_stripped else 'No'}")
 
+    summary_parts.append(f"EXIF Stripped: {'Yes' if exif_stripped else 'No'}")
     verification_meta = {
         "mode": mode,
         "faces_masked": faces_masked,

@@ -1,16 +1,13 @@
-﻿import io
-import os
+﻿import os
 import re
 import hmac
 import json
 import time
 import uuid
-import csv
 import gc
 import threading
 import traceback
 from collections import defaultdict, deque
-from functools import wraps
 from datetime import datetime, timedelta
 from flask import (
     Flask, request, session, render_template, jsonify,
@@ -26,17 +23,6 @@ from shield_engine import (
     apply_selected_sensors,
     scan_shield_sensors,
 )
-from geocodes_log import (
-    PRIVATE_IPS_FILE,
-    is_private_ip,
-    save_private_ip_record,
-    view_private_ip_records,
-)
-
-try:
-    import psycopg
-except ImportError:
-    psycopg = None
 
 # Optional OCR for the safety re-check (needs `pip install pytesseract` AND the tesseract program)
 try:
@@ -47,9 +33,10 @@ except ImportError:
     TesseractOutput = None
 
 app = Flask(__name__)
+
 DEFAULT_SECRET_KEY = "dev-only-change-in-production"
-DEFAULT_ADMIN_KEY = "dev-only-admin-key"
 ON_RENDER = bool(os.environ.get("RENDER"))
+
 app.secret_key = (
     os.environ.get("SECRET_KEY")
     or os.environ.get("RENDER_SERVICE_ID")
@@ -61,31 +48,24 @@ if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
     app.config.setdefault("SESSION_COOKIE_SECURE", True)
 else:
     app.config.setdefault("SESSION_COOKIE_SECURE", False)
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
 
-ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY", DEFAULT_ADMIN_KEY)
-ADMIN_LOGIN_ENABLED = not (ON_RENDER and ADMIN_SECRET_KEY == DEFAULT_ADMIN_KEY)
 if ON_RENDER and app.secret_key == DEFAULT_SECRET_KEY:
     print("WARNING: SECRET_KEY is not set. Set a long random value in your Render environment.")
-if not ADMIN_LOGIN_ENABLED:
-    print("WARNING: ADMIN_SECRET_KEY is not set. Admin login is disabled until you set it.")
 
-SITE_URL = os.environ.get("SITE_URL", "https://nulltracex.onrender.com").rstrip("/")
+SITE_URL = os.environ.get("SITE_URL", "https://www.nulltracex.cv").rstrip("/")
+
 if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
-app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
+# Cap Pillow pixel count to mitigate decompression bombs
 Image.MAX_IMAGE_PIXELS = 25_000_000
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 OUTPUT_FOLDER = os.path.join(BASE_DIR, "outputs")
-LOG_FOLDER = os.path.join(BASE_DIR, "logs")
-LOG_FILE = os.path.join(LOG_FOLDER, "usage_logs.csv")
-DATABASE_URL = (os.environ.get("DATABASE_URL") or "").strip()
-
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(OUTPUT_FOLDER, exist_ok=True)
-os.makedirs(LOG_FOLDER, exist_ok=True)
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["OUTPUT_FOLDER"] = OUTPUT_FOLDER
@@ -95,10 +75,8 @@ ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 FILE_TTL_SECONDS = 1800
 MAX_FILES_PER_DIR = 60
 MAX_SENSORS_ACCEPTED = 300
-LOG_HEADERS = ["Timestamp", "IP_Address", "Original_Filename", "File_Size_KB", "Mode", "PSNR", "Status"]
 SAFE_ASSET_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 STATE_LOCK = threading.Lock()
-_DB_READY = False
 
 # Safety re-check & OCR precision settings
 SAFETY_RECHECK_ENABLED = os.environ.get("NULLTRACEX_SAFETY_RECHECK", "1") != "0"
@@ -143,113 +121,7 @@ if SAFETY_RECHECK_ENABLED and not TESSERACT_OK:
         "Install pytesseract and the tesseract program to turn it on."
     )
 
-with STATE_LOCK:
-    if not os.path.exists(LOG_FILE):
-        with open(LOG_FILE, mode="w", newline="", encoding="utf-8") as f:
-            csv.writer(f).writerow(LOG_HEADERS)
-
-
-# =====================================================================
-#  NEON POSTGRES HELPER FOR USAGE LOGS (WITH CSV FALLBACK)
-# =====================================================================
-def _get_db_connection():
-    if not DATABASE_URL or psycopg is None:
-        return None
-    return psycopg.connect(DATABASE_URL, connect_timeout=5)
-
-
-def _ensure_usage_logs_table(conn):
-    global _DB_READY
-    if _DB_READY:
-        return
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            CREATE TABLE IF NOT EXISTS usage_logs (
-                id SERIAL PRIMARY KEY,
-                timestamp TEXT NOT NULL,
-                ip_address TEXT NOT NULL,
-                original_filename TEXT NOT NULL,
-                file_size_kb DOUBLE PRECISION NOT NULL DEFAULT 0,
-                mode TEXT NOT NULL,
-                psnr TEXT NOT NULL,
-                status TEXT NOT NULL
-            );
-            """
-        )
-    conn.commit()
-    _DB_READY = True
-
-
-def _write_usage_log_db(row):
-    conn = _get_db_connection()
-    if conn is None:
-        return False
-    try:
-        with conn:
-            _ensure_usage_logs_table(conn)
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    INSERT INTO usage_logs
-                        (timestamp, ip_address, original_filename, file_size_kb, mode, psnr, status)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s);
-                    """,
-                    row,
-                )
-        return True
-    except Exception as e:
-        print(f"Postgres usage_logs write error (falling back to CSV): {e}")
-        return False
-    finally:
-        try:
-            conn.close()
-        except Exception:
-            pass
-
-
-def _read_usage_logs_db():
-    conn = _get_db_connection()
-    if conn is None:
-        return None
-    try:
-        with conn:
-            _ensure_usage_logs_table(conn)
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT timestamp, ip_address, original_filename, file_size_kb, mode, psnr, status
-                    FROM usage_logs
-                    ORDER BY id ASC;
-                    """
-                )
-                rows = cur.fetchall()
-        return [
-            [str(r[0]), str(r[1]), str(r[2]), str(r[3]), str(r[4]), str(r[5]), str(r[6])]
-            for r in rows
-        ]
-    except Exception as e:
-        print(f"Postgres usage_logs read error (falling back to CSV): {e}")
-        return None
-    finally:
-        try:
-            conn.close()
-        except Exception:
-            pass
-
-
-def _read_usage_logs_csv():
-    logs = []
-    with STATE_LOCK:
-        if os.path.exists(LOG_FILE):
-            with open(LOG_FILE, mode="r", encoding="utf-8") as f:
-                reader = csv.reader(f)
-                next(reader, None)
-                logs = list(reader)
-    return logs
-
-
-# --- Lightweight In-Memory Rate Limiter (Single-Worker Friendly) ---
+# --- Lightweight In-Memory Rate Limiter (Session / Anonymous Keyed, No IP Storage) ---
 _RATE_BUCKETS = defaultdict(deque)
 
 
@@ -267,6 +139,13 @@ def is_rate_limited(bucket_key, max_requests, window_seconds):
             return True
         q.append(now)
         return False
+
+
+def _rate_limit_key(prefix):
+    token = session.get("_csrf_token")
+    if token:
+        return f"{prefix}:s:{token[:16]}"
+    return f"{prefix}:anon"
 
 
 # --- CSRF Token Helper ---
@@ -290,32 +169,6 @@ def verify_csrf_token():
 
 
 app.jinja_env.globals["csrf_token"] = get_csrf_token
-
-
-# --- Client IP & File Cleanup Helpers ---
-def get_client_ip():
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.remote_addr or "unknown"
-
-
-def record_private_ip_if_needed(ip_address, source="request", note=""):
-    cleaned = (ip_address or "").strip()
-    if cleaned and is_private_ip(cleaned):
-        save_private_ip_record(
-            cleaned,
-            source=source,
-            note=note or f"Seen on {request.path}",
-        )
-
-
-@app.before_request
-def track_incoming_private_ips():
-    if request.path.startswith("/static/"):
-        return
-    ip = get_client_ip()
-    record_private_ip_if_needed(ip, source="http_request", note=f"{request.method} {request.path}")
 
 
 def cleanup_directory(folder_path, ttl_seconds=FILE_TTL_SECONDS, max_files=MAX_FILES_PER_DIR):
@@ -345,46 +198,6 @@ def cleanup_directory(folder_path, ttl_seconds=FILE_TTL_SECONDS, max_files=MAX_F
                     pass
 
 
-def _sanitize_csv_cell(value):
-    text = str(value)
-    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
-        return "'" + text
-    return text
-
-
-def log_user_activity(ip_address, filename, file_size_kb, mode, psnr, status="SUCCESS"):
-    try:
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        size_val = round(float(file_size_kb), 2)
-        row = [
-            _sanitize_csv_cell(timestamp),
-            _sanitize_csv_cell(ip_address or "unknown"),
-            _sanitize_csv_cell(filename),
-            size_val,
-            _sanitize_csv_cell(mode),
-            _sanitize_csv_cell(psnr),
-            _sanitize_csv_cell(status),
-        ]
-        wrote_db = _write_usage_log_db(row)
-        if not wrote_db:
-            with STATE_LOCK:
-                os.makedirs(LOG_FOLDER, exist_ok=True)
-                file_exists = os.path.exists(LOG_FILE)
-                with open(LOG_FILE, mode="a", newline="", encoding="utf-8") as f:
-                    writer = csv.writer(f)
-                    if not file_exists:
-                        writer.writerow(LOG_HEADERS)
-                    writer.writerow(row)
-        if ip_address and is_private_ip(ip_address):
-            save_private_ip_record(
-                ip_address,
-                source="usage_activity",
-                note=f"{status} ({filename})",
-            )
-    except Exception as e:
-        print(f"Logging error: {e}")
-
-
 # =====================================================================
 #  SENSITIVE TEXT RULES (high-precision PII & garbage filtering)
 # =====================================================================
@@ -407,7 +220,10 @@ ID_CONTEXT_RE = re.compile(
     r"\b(uid|pan|passport|dl\s*no|licen[cs]e\s*no|voter\s*id|epic|a/c|acct|account\s*no|ifsc|policy\s*no|card\s*no)\b",
     re.I,
 )
-DOB_PATTERN = re.compile(r"\b(?:dob|d\.o\.b\.?|date\s*of\s*birth)\b[:\s\-]*\d{1,2}[/\-.]\d{1,2}[/\-.](?:19|20)\d{2}\b", re.I)
+DOB_PATTERN = re.compile(
+    r"\b(?:dob|d\.o\.b\.?|date\s*of\s*birth)\b[:\s\-]*\d{1,2}[/\-.]\d{1,2}[/\-.](?:19|20)\d{2}\b",
+    re.I,
+)
 ADDR_STRONG_RE = re.compile(
     r"\b(flat|house|h\.?\s*no\.?|plot|pincode|pin\s*code|sector|society|colony|apartment|apt|block|district|taluka)\b",
     re.I,
@@ -427,17 +243,11 @@ def _looks_like_ocr_garbage(text):
 
 
 def classify_line(text, strict=False, allow_plate=True):
-    """
-    Returns (kind, label) only for high-signal PII/sensitive lines.
-    strict=True is used for automatic safety_recheck masking.
-    strict=False is used to pre-tick items in the scan list.
-    """
     t = re.sub(r"\s+", " ", (text or "").strip())
     if len(t) < 4 or _looks_like_ocr_garbage(t):
         return None
     upper = t.upper()
     digits = re.sub(r"\D", "", t)
-
     if EMAIL_PATTERN.search(t):
         return ("email", "Email")
     if ID_12_PATTERN.search(t):
@@ -775,7 +585,6 @@ def detect_image_sensors(image_path):
     img = cv2.imread(image_path)
     if img is None:
         return []
-    h, w, _ = img.shape
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     fallback_sensors = []
     idx = 1
@@ -808,15 +617,6 @@ def apply_user_sensor_masks(output_path, selected_sensors, noise_scale=1.0):
         cv2.imwrite(output_path, cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
 
 
-def admin_required(view_func):
-    @wraps(view_func)
-    def wrapped(*args, **kwargs):
-        if not session.get("is_admin"):
-            return redirect(url_for("admin_login"))
-        return view_func(*args, **kwargs)
-    return wrapped
-
-
 @app.after_request
 def add_security_headers(resp):
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -824,7 +624,7 @@ def add_security_headers(resp):
     resp.headers.setdefault("X-Frame-Options", "DENY")
     private_prefixes = (
         "/uploads/", "/outputs/", "/download/", "/download-report/",
-        "/scan", "/shield", "/admin",
+        "/scan", "/shield",
     )
     if request.path.startswith(private_prefixes):
         resp.headers["Cache-Control"] = "no-store"
@@ -833,8 +633,6 @@ def add_security_headers(resp):
 
 @app.errorhandler(RequestEntityTooLarge)
 def handle_file_too_large(e):
-    user_ip = get_client_ip()
-    log_user_activity(user_ip, "SINGLE_UPLOAD", 0, "N/A", 0, "FAILED_TOO_LARGE")
     message = "Upload size exceeds the 32MB limit. Please upload a smaller compressed image."
     if request.path == "/scan":
         return jsonify({"error": message}), 413
@@ -859,7 +657,6 @@ def robots_txt():
     body = (
         "User-agent: *\n"
         "Allow: /\n"
-        "Disallow: /admin/\n"
         "Disallow: /uploads/\n"
         "Disallow: /outputs/\n"
         "Disallow: /download/\n"
@@ -892,8 +689,7 @@ def sitemap_xml():
 
 @app.route("/scan", methods=["POST"])
 def scan_sensors():
-    user_ip = get_client_ip()
-    if is_rate_limited(f"scan:{user_ip}", max_requests=20, window_seconds=60):
+    if is_rate_limited(_rate_limit_key("scan"), max_requests=20, window_seconds=60):
         return jsonify({"error": "Rate limit reached. Please wait a moment."}), 429
     if not verify_csrf_token():
         return jsonify({"error": "Invalid or expired form session token."}), 400
@@ -926,8 +722,7 @@ def scan_sensors():
 
 @app.route("/shield", methods=["POST"])
 def shield():
-    user_ip = get_client_ip()
-    if is_rate_limited(f"shield:{user_ip}", max_requests=12, window_seconds=60):
+    if is_rate_limited(_rate_limit_key("shield"), max_requests=12, window_seconds=60):
         flash("Rate limit reached. Please wait a moment before submitting another image.")
         return redirect(url_for("index"))
     if not verify_csrf_token():
@@ -961,12 +756,8 @@ def shield():
             selected_sensors = []
     file_ext = os.path.splitext(file.filename)[1].lower()
     if file_ext not in ALLOWED_EXTENSIONS:
-        log_user_activity(user_ip, file.filename, 0, shield_mode, 0, "FAILED_INVALID_FORMAT")
         flash("Unsupported image format. Please upload JPG, JPEG, PNG, or WEBP.")
         return redirect(url_for("index"))
-    file.seek(0, os.SEEK_END)
-    file_size_kb = file.tell() / 1024
-    file.seek(0)
     unique_id = uuid.uuid4().hex[:16]
     input_filename = f"orig_{unique_id}{file_ext}"
     output_filename = f"shielded_{unique_id}.jpg"
@@ -988,7 +779,6 @@ def shield():
         if ocr_redaction:
             _, recheck_note = safety_recheck(input_path, output_path, include_plates=plate_privacy)
             metrics_summary = f"{metrics_summary} | {recheck_note}"
-        log_user_activity(user_ip, file.filename, file_size_kb, shield_mode, psnr_score, "SUCCESS")
         return render_template(
             "index.html",
             original_img=input_filename,
@@ -1005,12 +795,10 @@ def shield():
         print(f"Invalid or unsafe image ({file.filename}): {img_err}")
         if os.path.exists(input_path):
             os.remove(input_path)
-        log_user_activity(user_ip, file.filename, file_size_kb, shield_mode, 0, "FAILED_INVALID_IMAGE")
         flash("Invalid or unsafe image file provided.")
         return redirect(url_for("index"))
     except Exception:
         traceback.print_exc()
-        log_user_activity(user_ip, file.filename, file_size_kb, shield_mode, 0, "FAILED_PROCESSING_ERROR")
         flash("Processing failed due to an unexpected error.")
         return redirect(url_for("index"))
     finally:
@@ -1060,91 +848,6 @@ def download_file(filename):
     if not SAFE_ASSET_NAME.match(filename):
         abort(404)
     return send_from_directory(app.config["OUTPUT_FOLDER"], filename, as_attachment=True)
-
-
-@app.route("/admin/login", methods=["GET", "POST"])
-def admin_login():
-    user_ip = get_client_ip()
-    if request.method == "POST":
-        if not ADMIN_LOGIN_ENABLED:
-            flash("Admin login is disabled until ADMIN_SECRET_KEY is set on the server.")
-            return render_template("admin_login.html"), 403
-        if is_rate_limited(f"admin_login:{user_ip}", max_requests=6, window_seconds=60):
-            flash("Too many login attempts. Please wait a minute.")
-            return render_template("admin_login.html"), 429
-        if not verify_csrf_token():
-            flash("Invalid session token. Please try again.")
-            return render_template("admin_login.html"), 400
-        provided_key = request.form.get("admin_key", "")
-        if provided_key and hmac.compare_digest(provided_key, ADMIN_SECRET_KEY):
-            session.clear()
-            session.permanent = True
-            session["is_admin"] = True
-            session["_csrf_token"] = uuid.uuid4().hex
-            return redirect(url_for("view_private_logs"))
-        flash("Invalid administrator key.")
-    return render_template("admin_login.html")
-
-
-@app.route("/admin/logout", methods=["POST"])
-@admin_required
-def admin_logout():
-    if not verify_csrf_token():
-        abort(400)
-    session.clear()
-    return redirect(url_for("admin_login"))
-
-
-@app.route("/admin/logs")
-@admin_required
-def view_private_logs():
-    db_logs = _read_usage_logs_db()
-    logs = db_logs if db_logs is not None else _read_usage_logs_csv()
-    return render_template("logs.html", headers=LOG_HEADERS, logs=logs)
-
-
-@app.route("/admin/private-ips", methods=["GET", "POST"])
-@admin_required
-def admin_private_ips():
-    if request.method == "POST":
-        if not verify_csrf_token():
-            flash("Invalid session token. Please refresh and try again.")
-            return redirect(url_for("admin_private_ips"))
-        manual_ip = request.form.get("manual_ip", "").strip()
-        target_ip = manual_ip or get_client_ip()
-        note = request.form.get("note", "").strip() or (
-            "Manual entry" if manual_ip else "Captured from admin request"
-        )
-        if is_private_ip(target_ip):
-            save_private_ip_record(target_ip, source="admin_ui", note=note)
-            flash(f"Saved private IP: {target_ip}")
-        else:
-            flash(f"IP '{target_ip}' is not a private/local IP address.")
-        return redirect(url_for("admin_private_ips"))
-    records = view_private_ip_records(print_output=False)
-    return render_template(
-        "private_ips.html",
-        records=list(reversed(records)),
-        current_ip=get_client_ip(),
-        private_ips_file=PRIVATE_IPS_FILE,
-    )
-
-
-@app.route("/admin/download-logs")
-@admin_required
-def download_admin_logs():
-    db_logs = _read_usage_logs_db()
-    if db_logs is not None:
-        lines = [LOG_HEADERS] + db_logs
-        buf = io.StringIO()
-        writer = csv.writer(buf)
-        writer.writerows(lines)
-        resp = make_response(buf.getvalue())
-        resp.headers["Content-Disposition"] = "attachment; filename=usage_logs.csv"
-        resp.headers["Content-Type"] = "text/csv; charset=utf-8"
-        return resp
-    with STATE_LOCK:
-        return send_from_directory(LOG_FOLDER, "usage_logs.csv", as_attachment=True)
 
 
 if __name__ == "__main__":

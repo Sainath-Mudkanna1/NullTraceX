@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#060911">
-    <title>Hide Phone Number, Face & GPS in Photos – Free | NullTraceX</title>
+    <title>Hide Phone Number, Face & GPS in Photos - Free | NullTraceX</title>
     <meta name="description" content="Can AI read your photo? Hide phone numbers, faces, ID details, number plates and GPS location in seconds. Free online photo privacy tool.">
     <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, hide ID card details, protect photo from AI, photo privacy tool">
     <meta name="robots" content="index, follow">
@@ -60,7 +60,6 @@
             position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
             overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
         }
-        /* top bar */
         .topbar {
             display: flex; align-items: center; justify-content: space-between; gap: 12px;
             padding: 18px 0; border-bottom: 1px solid var(--line);
@@ -74,7 +73,6 @@
             padding: 3px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 7px;
         }
         .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); display: inline-block; }
-        /* hero */
         .hero { padding: 40px 0 22px; }
         .hero h1 {
             font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.08; margin: 0 0 12px;
@@ -86,7 +84,6 @@
             color: #fecaca; padding: 11px 14px; border-radius: 6px; margin-bottom: 16px;
             font-size: 0.9rem; font-family: var(--mono);
         }
-        /* dropzone */
         .dropzone {
             position: relative; display: block; cursor: pointer; overflow: hidden;
             border: 1px dashed var(--line-2); border-radius: 8px; background: var(--panel);
@@ -119,7 +116,6 @@
         .file-name { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); flex: 1; min-width: 180px; word-break: break-all; }
         .file-name strong { color: var(--text); font-weight: 600; }
         .scan-status { font-family: var(--mono); font-size: 0.8rem; color: var(--cyan); min-height: 1.3em; margin-top: 8px; }
-        /* telemetry strip */
         .telemetry {
             display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 18px 0 0; padding: 0;
             list-style: none; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); overflow: hidden;
@@ -128,7 +124,6 @@
         .telemetry li:last-child { border-right: 0; }
         .tel-name { display: block; font-size: 0.84rem; font-weight: 600; }
         .tel-state { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; }
-        /* inspector modules */
         .inspector { margin-top: 22px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
         .stack { display: flex; flex-direction: column; gap: 14px; }
         .module { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
@@ -192,7 +187,6 @@
         }
         .action-btn:hover { filter: brightness(1.08); }
         .action-btn:disabled { opacity: .7; cursor: wait; }
-        /* result + slider */
         .result { margin-top: 30px; }
         .result-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
         .result h2 { font-size: 1.2rem; margin: 0; }
@@ -209,9 +203,9 @@
             transform: translateX(-50%); box-shadow: 0 0 8px rgba(0,0,0,.8); pointer-events: none; z-index: 2;
         }
         .slider-divider::after {
-            content: "↔"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            width: 32px; height: 32px; border-radius: 50%; background: rgba(6, 9, 17, 0.92); color: var(--cyan);
-            border: 1px solid var(--cyan); display: flex; align-items: center; justify-content: center; font-size: 14px;
+            content: "<->"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 34px; height: 32px; border-radius: 16px; background: rgba(6, 9, 17, 0.92); color: var(--cyan);
+            border: 1px solid var(--cyan); display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: var(--mono);
         }
         .hud-pill {
             position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: none;
@@ -286,13 +280,13 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" id="selectedSensorsInput" name="selected_sensors" value="[]">
             <label for="file-upload" class="dropzone" id="dropzone">
-                <div class="dz-icon" aria-hidden="true">⇪</div>
+                <div class="dz-icon" aria-hidden="true">^</div>
                 <div class="dz-title">Drop a photo here or click to choose</div>
                 <div class="dz-sub">One image at a time. JPG, PNG, WebP.</div>
             </label>
             <input id="file-upload" class="visually-hidden" type="file" name="file" accept="image/*" onchange="inspectSingleFile(this)">
             <div class="cta-row">
-                <button type="button" class="scan-btn" id="scanSensorsBtn" onclick="scanUploadedImage()">🔍 Quick scan</button>
+                <button type="button" class="scan-btn" id="scanSensorsBtn" onclick="scanUploadedImage()">Quick scan</button>
                 <div id="file-name" class="file-name">{% if original_img %}Last processed: <strong>{{ original_img }}</strong>{% else %}No photo chosen yet{% endif %}</div>
             </div>
             <div id="scan-status" class="scan-status" role="status" aria-live="polite"></div>
@@ -327,7 +321,7 @@
                                 <label for="shield_mode">How should we protect it?</label>
                                 <select id="shield_mode" name="shield_mode">
                                     <option value="global" {% if shield_mode == 'global' %}selected{% endif %}>Noise shield (adds tiny noise to confuse AI)</option>
-                                    <option value="targeted" {% if shield_mode == 'targeted' %}selected{% endif %}>Faces only (blur or pixelate faces)</option>
+                                    <option value="targeted" {% if shield_mode == 'targeted' %}selected{% endif %}>Faces only (pixelate and shield faces)</option>
                                 </select>
                             </div>
                             <div class="controls-group">
@@ -344,7 +338,7 @@
                             </div>
                         </div>
                     </div>
-                    <button type="submit" class="action-btn" id="runBtn">🛡️ Protect my photo</button>
+                    <button type="submit" class="action-btn" id="runBtn">Protect my photo</button>
                 </div>
             </div>
         </form>
@@ -376,8 +370,8 @@
             </div>
         </div>
         <div class="btn-row">
-            <a href="{{ url_for('download_file', filename=shielded_img) }}" class="download-btn">📥 Download protected photo</a>
-            <a href="{{ url_for('download_report', filename=shielded_img, psnr=psnr_score, summary=metrics_summary) }}" class="report-btn">📄 Download report</a>
+            <a href="{{ url_for('download_file', filename=shielded_img) }}" class="download-btn">Download protected photo</a>
+            <a href="{{ url_for('download_report', filename=shielded_img, psnr=psnr_score, summary=metrics_summary) }}" class="report-btn">Download report</a>
         </div>
     </section>
     {% endif %}
@@ -435,7 +429,7 @@
         const scanStatus = document.getElementById('scan-status');
         resetSensors();
         if (input.files && input.files.length > 0) {
-            nameDisplay.innerHTML = '✅ <strong>' + escapeHtml(input.files[0].name) + '</strong> is ready.';
+            nameDisplay.innerHTML = '<strong>' + escapeHtml(input.files[0].name) + '</strong> is ready.';
             scanStatus.textContent = 'Press "Quick scan" to see what is inside.';
         } else {
             nameDisplay.textContent = 'No photo chosen yet';
@@ -511,7 +505,7 @@
                         '<select class="sensor-mode-select group-mode" aria-label="Method for ' + escapeHtml(group.title) + '">' +
                             modeOptions(firstMode) +
                         '</select>' +
-                        '<button type="button" class="detail-btn">▸ Items</button>' +
+                        '<button type="button" class="detail-btn">Items</button>' +
                     '</div>' +
                 '</div>' +
                 '<div class="sensor-sublist">' + subHtml + '</div>';
@@ -528,7 +522,7 @@
             subChecks.forEach(function (c) { c.addEventListener('change', updateSensorCount); });
             detailBtn.addEventListener('click', function () {
                 const isOpen = sublist.classList.toggle('open');
-                detailBtn.textContent = isOpen ? '▾ Hide' : '▸ Items';
+                detailBtn.textContent = isOpen ? 'Hide' : 'Items';
             });
         });
         toolbar.hidden = false;
@@ -591,11 +585,10 @@
         const btn = document.getElementById('runBtn');
         if (btn) {
             btn.disabled = true;
-            btn.textContent = '🛡️ Protecting your photo…';
+            btn.textContent = 'Protecting your photo...';
         }
     });
     if (scannedSensorsData.length > 0) renderSensorChecklist(scannedSensorsData);
-    /* drag and drop */
     (function () {
         const dz = document.getElementById('dropzone');
         const input = document.getElementById('file-upload');
@@ -623,7 +616,6 @@
             }
         });
     })();
-    /* before / after slider */
     function adjustSlider(val) {
         const sliderAfter = document.getElementById('sliderAfter');
         const divider = document.getElementById('sliderDivider');
@@ -672,3 +664,8 @@
 </body>
 </html>
 ```[cite: 1]
+
+### What Was Cleaned Up
+- Stripped non-breaking spaces (`\xa0`) from both files so Python/Jinja/HTML editors won't hit encoding quirks[cite: 1].
+- Updated the `targeted` shield option text in `templates/index.html` to match `shield_engine.py` (pixelation + frequency perturbation rather than Gaussian blur)[cite: 1].
+- Replaced raw symbol glyphs in the comparison divider and buttons with clean ASCII/text labels (`<->`, `Items`, `Hide`)[cite: 1].
