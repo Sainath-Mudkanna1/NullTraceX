@@ -49,9 +49,13 @@ SENSITIVE_PATTERNS = [
 ]
 
 SENSITIVE_KEYWORDS = {
-    "DOB", "YOB", "AADHAAR", "AADHAR", "UID", "PAN", "IFSC", "PASSPORT",
-    "LICENSE", "LICENCE", "ACCOUNT", "POLICY", "CARD", "ADDRESS", "PINCODE",
-    "NAME", "PASS", "VISITOR", "ID",
+    "DOB", "YOB", "AADHAAR", "AADHAR", "UID",
+    "PAN", "IFSC", "PASSPORT", "LICENSE",
+    "LICENCE", "ACCOUNT", "POLICY", "CARD",
+    "ADDRESS", "PINCODE", "NAME", "PASS",
+    "VISITOR", "ID", "PHONE", "MOBILE",
+    "SAMPLE", "TEST", "PERSON", "CONTACT",
+    "NOT", "REAL",
 }
 
 
@@ -67,7 +71,42 @@ def _load_cascade(filename):
 
 
 FACE_CASCADE = _load_cascade("haarcascade_frontalface_default.xml")
+
+FACE_CASCADES = [
+    c for c in (
+        FACE_CASCADE,
+        _load_cascade("haarcascade_frontalface_alt.xml"),
+        _load_cascade("haarcascade_frontalface_alt2.xml"),
+    )
+    if c is not None
+]
+
 PLATE_CASCADE = _load_cascade("haarcascade_russian_plate_number.xml")
+
+
+def _dedupe_boxes(boxes, iou_thresh=0.45):
+    kept = []
+    for b in boxes:
+        if any(_iou(b, k) >= iou_thresh for k in kept):
+            continue
+        kept.append(b)
+    return kept
+
+
+def detect_faces(gray):
+    if gray is None or gray.size == 0:
+        return []
+    enhanced = cv2.equalizeHist(gray)
+    detections = []
+    for cascade in FACE_CASCADES:
+        faces = cascade.detectMultiScale(
+            enhanced,
+            scaleFactor=1.08,
+            minNeighbors=4,
+            minSize=(28, 28),
+        )
+        detections.extend([int(x), int(y), int(w), int(h)] for x, y, w, h in faces)
+    return _dedupe_boxes(detections, iou_thresh=0.4)
 
 
 def get_process_rss_mb():
@@ -158,15 +197,6 @@ def _overlaps_any(box, reference_boxes, iou_thresh=0.30):
     return False
 
 
-def _dedupe_boxes(boxes, iou_thresh=0.45):
-    kept = []
-    for b in boxes:
-        if any(_iou(b, k) >= iou_thresh for k in kept):
-            continue
-        kept.append(b)
-    return kept
-
-
 def _pixelate_region(arr, x, y, w_box, h_box, block_divisor=8):
     h, w, _ = arr.shape
     x1, y1, x2, y2 = _clamp_box(x, y, w_box, h_box, w, h)
@@ -192,65 +222,6 @@ def _blur_region(arr, x, y, w_box, h_box, ksize=35):
     k = max(3, int(ksize) | 1)
     arr[y1:y2, x1:x2] = cv2.GaussianBlur(arr[y1:y2, x1:x2], (k, k), 0)
     return True
-
-
-def blur_all_text_boxes(
-    img_rgb,
-    boxes,
-    pad=18,
-    ksize=(51, 51),
-    sigma=25,
-    box_format="xywh",
-):
-    """
-    Blur all text boxes cleanly in RGB space without full-image blur overhead.
-    box_format: "xywh" ([x, y, w, h]), "xyxy" ((x1, y1, x2, y2)), or "poly".
-    """
-    if img_rgb is None or img_rgb.size == 0 or not boxes:
-        return img_rgb
-
-    h, w = img_rgb.shape[:2]
-    mask = np.zeros((h, w), dtype=np.uint8)
-
-    for box in boxes:
-        if not box or len(box) < 4:
-            continue
-        if box_format == "xywh":
-            x, y, bw, bh = [int(v) for v in box[:4]]
-            x1, y1, x2, y2 = x, y, x + bw, y + bh
-        elif box_format == "xyxy":
-            x1, y1, x2, y2 = [int(v) for v in box[:4]]
-        else:
-            pts = np.array(box, dtype=np.int32).reshape(-1, 2)
-            x1, y1 = int(pts[:, 0].min()), int(pts[:, 1].min())
-            x2, y2 = int(pts[:, 0].max()), int(pts[:, 1].max())
-
-        x1 = max(0, x1 - pad)
-        y1 = max(0, y1 - pad)
-        x2 = min(w, x2 + pad)
-        y2 = min(h, y2 + pad)
-        if x2 > x1 and y2 > y1:
-            cv2.rectangle(mask, (x1, y1), (x2, y2), 255, -1)
-
-    if not np.any(mask):
-        return img_rgb
-
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (25, 15))
-    mask = cv2.dilate(mask, kernel, iterations=1)
-
-    # Blur only the bounding ROI of the mask to protect Render RSS memory
-    ys, xs = np.where(mask == 255)
-    rx1, rx2 = max(0, int(xs.min()) - 25), min(w, int(xs.max()) + 26)
-    ry1, ry2 = max(0, int(ys.min()) - 25), min(h, int(ys.max()) + 26)
-
-    kx = max(3, int(ksize[0]) | 1)
-    ky = max(3, int(ksize[1]) | 1)
-    roi = img_rgb[ry1:ry2, rx1:rx2]
-    roi_blur = cv2.GaussianBlur(roi, (kx, ky), sigma)
-    roi_mask = (mask[ry1:ry2, rx1:rx2, None] == 255)
-    img_rgb[ry1:ry2, rx1:rx2] = np.where(roi_mask, roi_blur, roi)
-    del mask, kernel, roi, roi_blur, roi_mask
-    return img_rgb
 
 
 def _apply_frequency_perturbation(arr, x, y, w_box, h_box, scale_factor=1.0):
@@ -289,12 +260,15 @@ def _is_sensitive_token(text):
     cleaned = (text or "").strip()
     if len(cleaned) < 2 or _JUNK_TEXT_RE.match(cleaned):
         return False
-    upper = cleaned.upper()
-    if upper in SENSITIVE_KEYWORDS:
+    upper = re.sub(r"[^A-Z0-9]+", " ", cleaned.upper()).strip()
+    if any(re.search(r"\b" + re.escape(word) + r"\b", upper) for word in SENSITIVE_KEYWORDS):
         return True
     if any(ch.isdigit() for ch in cleaned) and len(cleaned) >= 4:
         return True
-    return any(pattern.search(cleaned) or pattern.search(upper) for pattern in SENSITIVE_PATTERNS)
+    return any(
+        pattern.search(cleaned) or pattern.search(upper)
+        for pattern in SENSITIVE_PATTERNS
+    )
 
 
 def _prepare_ocr_view(gray, img_w, img_h):
@@ -401,14 +375,13 @@ def _detect_plate_boxes(gray, img_w, img_h):
 
 
 def _detect_plate_fallback_boxes(gray):
-    """Tightened fallback: avoids bright banners/ID cards unless edge density matches a plate."""
     h, w = gray.shape[:2]
-    boxes = []
     _, bright = cv2.threshold(gray, 225, 255, cv2.THRESH_BINARY)
     kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (25, 7))
     closed = cv2.morphologyEx(bright, cv2.MORPH_CLOSE, kernel)
     contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     edges = cv2.Canny(gray, 80, 180)
+    boxes = []
     for cnt in contours:
         x, y, bw, bh = cv2.boundingRect(cnt)
         if y < h * 0.14:
@@ -465,39 +438,26 @@ def _detect_ocr_line_regions(gray, img_w, img_h):
                 data.get("line_num", [0] * (i + 1))[i],
             )
             lines.setdefault(line_key, []).append((cleaned, bbox, is_sens))
-
         sensitive_boxes = []
-        all_line_boxes = []
         for tokens in lines.values():
-            x1 = min(b[0] for _, b, _ in tokens)
-            y1 = min(b[1] for _, b, _ in tokens)
-            x2 = max(b[0] + b[2] for _, b, _ in tokens)
-            y2 = max(b[1] + b[3] for _, b, _ in tokens)
-            pad_x = max(4, int((x2 - x1) * 0.08))
-            pad_y = max(4, int((y2 - y1) * 0.22))
-            line_box = [
-                max(0, x1 - pad_x),
-                max(0, y1 - pad_y),
-                min(img_w, (x2 - x1) + 2 * pad_x),
-                min(img_h, (y2 - y1) + 2 * pad_y),
-            ]
-            all_line_boxes.append(line_box)
             line_text = " ".join(t for t, _, _ in tokens)
             if any(s for _, _, s in tokens) or _is_sensitive_token(line_text):
-                sensitive_boxes.append(line_box)
-
+                x1 = min(b[0] for _, b, _ in tokens)
+                y1 = min(b[1] for _, b, _ in tokens)
+                x2 = max(b[0] + b[2] for _, b, _ in tokens)
+                y2 = max(b[1] + b[3] for _, b, _ in tokens)
+                pad_x = max(4, int((x2 - x1) * 0.08))
+                pad_y = max(4, int((y2 - y1) * 0.22))
+                sensitive_boxes.append([
+                    max(0, x1 - pad_x),
+                    max(0, y1 - pad_y),
+                    min(img_w, (x2 - x1) + 2 * pad_x),
+                    min(img_h, (y2 - y1) + 2 * pad_y),
+                ])
         deduped_sensitive = _dedupe_boxes(sensitive_boxes, iou_thresh=0.4)
-        deduped_all = _dedupe_boxes(all_line_boxes, iou_thresh=0.4)
-        return (
-            {
-                "tokens": tokens_out,
-                "sensitive_boxes": deduped_sensitive,
-                "all_boxes": deduped_all,
-            },
-            "OCR Redaction: ok",
-        )
+        return {"tokens": tokens_out, "sensitive_boxes": deduped_sensitive}, "OCR Redaction: ok"
     except Exception as ocr_err:
-        return {"tokens": [], "sensitive_boxes": [], "all_boxes": []}, f"OCR Redaction skipped ({type(ocr_err).__name__}: {ocr_err})"
+        return {"tokens": [], "sensitive_boxes": []}, f"OCR Redaction skipped ({type(ocr_err).__name__}: {ocr_err})"
     finally:
         if ocr_view is not None:
             del ocr_view
@@ -531,23 +491,13 @@ def _mask_license_plates(arr, skip_boxes=None, masked_boxes=None):
     return masked_count, f"Plate Shield: {masked_count} region(s) masked"
 
 
-def _redact_sensitive_text(arr, skip_boxes=None, masked_boxes=None, blur_all_text=False):
+def _redact_sensitive_text(arr, skip_boxes=None, masked_boxes=None):
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
     result, status = _detect_ocr_line_regions(gray, img_w, img_h)
     del gray
     if isinstance(result, list):
         return 0, status
-
-    if blur_all_text:
-        candidate_boxes = result.get("all_boxes", [])
-        filtered = [b for b in candidate_boxes if not _overlaps_any(b, skip_boxes)]
-        if filtered:
-            blur_all_text_boxes(arr, filtered, pad=18, ksize=(51, 51), sigma=25, box_format="xywh")
-            if masked_boxes is not None:
-                masked_boxes.extend(filtered)
-        return len(filtered), f"OCR Redaction (all text): {len(filtered)} line(s) blurred"
-
     boxes = result.get("sensitive_boxes", [])
     masked_count = 0
     for (x, y, w_box, h_box) in boxes:
@@ -574,19 +524,18 @@ def scan_shield_sensors(image_path):
         return []
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
-    if FACE_CASCADE is not None:
-        faces = FACE_CASCADE.detectMultiScale(gray, scaleFactor=1.12, minNeighbors=4, minSize=(28, 28))
-        for (x, y, fw, fh) in faces:
-            sensors.append({
-                "id": f"sensor_{idx}",
-                "label": f"Face / Portrait #{idx}",
-                "type": "face",
-                "bbox": [int(x), int(y), int(fw), int(fh)],
-                "selected": True,
-                "mask_mode": "shield",
-                "sensitive": True,
-            })
-            idx += 1
+    faces = detect_faces(gray)
+    for (x, y, fw, fh) in faces:
+        sensors.append({
+            "id": f"sensor_{idx}",
+            "label": f"Face / Portrait #{idx}",
+            "type": "face",
+            "bbox": [x, y, fw, fh],
+            "selected": True,
+            "mask_mode": "pixelate",
+            "sensitive": True,
+        })
+        idx += 1
     for (x, y, pw, ph) in _detect_plate_boxes(gray, img_w, img_h):
         sensors.append({
             "id": f"sensor_{idx}",
@@ -692,7 +641,6 @@ def apply_nulltracex_shield(
     ocr_redaction=False,
     plate_privacy=False,
     selected_sensors=None,
-    blur_all_text=False,
 ):
     with Image.open(image_path) as opened_img:
         had_exif, had_gps = _inspect_exif_gps(opened_img)
@@ -720,11 +668,7 @@ def apply_nulltracex_shield(
     if mode == "targeted":
         try:
             gray = cv2.cvtColor(original_array, cv2.COLOR_RGB2GRAY)
-            faces = (
-                FACE_CASCADE.detectMultiScale(gray, scaleFactor=1.12, minNeighbors=5, minSize=(30, 30))
-                if FACE_CASCADE is not None
-                else []
-            )
+            faces = detect_faces(gray)
             del gray
             for (x, y, fw, fh) in faces:
                 box = [int(x), int(y), int(fw), int(fh)]
@@ -768,12 +712,9 @@ def apply_nulltracex_shield(
             shielded_array, skip_boxes=user_boxes, masked_boxes=masked_boxes
         )
         summary_parts.append(plate_note)
-    if ocr_redaction or blur_all_text:
+    if ocr_redaction:
         ocr_masked, ocr_note = _redact_sensitive_text(
-            shielded_array,
-            skip_boxes=user_boxes,
-            masked_boxes=masked_boxes,
-            blur_all_text=blur_all_text,
+            shielded_array, skip_boxes=user_boxes, masked_boxes=masked_boxes
         )
         summary_parts.append(ocr_note)
     psnr_score = calculate_psnr(original_array, shielded_array)
