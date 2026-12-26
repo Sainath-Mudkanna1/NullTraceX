@@ -194,6 +194,65 @@ def _blur_region(arr, x, y, w_box, h_box, ksize=35):
     return True
 
 
+def blur_all_text_boxes(
+    img_rgb,
+    boxes,
+    pad=18,
+    ksize=(51, 51),
+    sigma=25,
+    box_format="xywh",
+):
+    """
+    Blur all text boxes cleanly in RGB space without full-image blur overhead.
+    box_format: "xywh" ([x, y, w, h]), "xyxy" ((x1, y1, x2, y2)), or "poly".
+    """
+    if img_rgb is None or img_rgb.size == 0 or not boxes:
+        return img_rgb
+
+    h, w = img_rgb.shape[:2]
+    mask = np.zeros((h, w), dtype=np.uint8)
+
+    for box in boxes:
+        if not box or len(box) < 4:
+            continue
+        if box_format == "xywh":
+            x, y, bw, bh = [int(v) for v in box[:4]]
+            x1, y1, x2, y2 = x, y, x + bw, y + bh
+        elif box_format == "xyxy":
+            x1, y1, x2, y2 = [int(v) for v in box[:4]]
+        else:
+            pts = np.array(box, dtype=np.int32).reshape(-1, 2)
+            x1, y1 = int(pts[:, 0].min()), int(pts[:, 1].min())
+            x2, y2 = int(pts[:, 0].max()), int(pts[:, 1].max())
+
+        x1 = max(0, x1 - pad)
+        y1 = max(0, y1 - pad)
+        x2 = min(w, x2 + pad)
+        y2 = min(h, y2 + pad)
+        if x2 > x1 and y2 > y1:
+            cv2.rectangle(mask, (x1, y1), (x2, y2), 255, -1)
+
+    if not np.any(mask):
+        return img_rgb
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (25, 15))
+    mask = cv2.dilate(mask, kernel, iterations=1)
+
+    # Blur only the bounding ROI of the mask to protect Render RSS memory
+    ys, xs = np.where(mask == 255)
+    rx1, rx2 = max(0, int(xs.min()) - 25), min(w, int(xs.max()) + 26)
+    ry1, ry2 = max(0, int(ys.min()) - 25), min(h, int(ys.max()) + 26)
+
+    kx = max(3, int(ksize[0]) | 1)
+    ky = max(3, int(ksize[1]) | 1)
+    roi = img_rgb[ry1:ry2, rx1:rx2]
+    roi_blur = cv2.GaussianBlur(roi, (kx, ky), sigma)
+    roi_mask = (mask[ry1:ry2, rx1:rx2, None] == 255)
+    img_rgb[ry1:ry2, rx1:rx2] = np.where(roi_mask, roi_blur, roi)
+    del mask, kernel, roi, roi_blur, roi_mask
+    return img_rgb
+
+
 def _apply_frequency_perturbation(arr, x, y, w_box, h_box, scale_factor=1.0):
     h, w, c = arr.shape
     x1, y1, x2, y2 = _clamp_box(x, y, w_box, h_box, w, h)
@@ -406,26 +465,39 @@ def _detect_ocr_line_regions(gray, img_w, img_h):
                 data.get("line_num", [0] * (i + 1))[i],
             )
             lines.setdefault(line_key, []).append((cleaned, bbox, is_sens))
+
         sensitive_boxes = []
+        all_line_boxes = []
         for tokens in lines.values():
+            x1 = min(b[0] for _, b, _ in tokens)
+            y1 = min(b[1] for _, b, _ in tokens)
+            x2 = max(b[0] + b[2] for _, b, _ in tokens)
+            y2 = max(b[1] + b[3] for _, b, _ in tokens)
+            pad_x = max(4, int((x2 - x1) * 0.08))
+            pad_y = max(4, int((y2 - y1) * 0.22))
+            line_box = [
+                max(0, x1 - pad_x),
+                max(0, y1 - pad_y),
+                min(img_w, (x2 - x1) + 2 * pad_x),
+                min(img_h, (y2 - y1) + 2 * pad_y),
+            ]
+            all_line_boxes.append(line_box)
             line_text = " ".join(t for t, _, _ in tokens)
             if any(s for _, _, s in tokens) or _is_sensitive_token(line_text):
-                x1 = min(b[0] for _, b, _ in tokens)
-                y1 = min(b[1] for _, b, _ in tokens)
-                x2 = max(b[0] + b[2] for _, b, _ in tokens)
-                y2 = max(b[1] + b[3] for _, b, _ in tokens)
-                pad_x = max(4, int((x2 - x1) * 0.08))
-                pad_y = max(4, int((y2 - y1) * 0.22))
-                sensitive_boxes.append([
-                    max(0, x1 - pad_x),
-                    max(0, y1 - pad_y),
-                    min(img_w, (x2 - x1) + 2 * pad_x),
-                    min(img_h, (y2 - y1) + 2 * pad_y),
-                ])
+                sensitive_boxes.append(line_box)
+
         deduped_sensitive = _dedupe_boxes(sensitive_boxes, iou_thresh=0.4)
-        return {"tokens": tokens_out, "sensitive_boxes": deduped_sensitive}, "OCR Redaction: ok"
+        deduped_all = _dedupe_boxes(all_line_boxes, iou_thresh=0.4)
+        return (
+            {
+                "tokens": tokens_out,
+                "sensitive_boxes": deduped_sensitive,
+                "all_boxes": deduped_all,
+            },
+            "OCR Redaction: ok",
+        )
     except Exception as ocr_err:
-        return {"tokens": [], "sensitive_boxes": []}, f"OCR Redaction skipped ({type(ocr_err).__name__}: {ocr_err})"
+        return {"tokens": [], "sensitive_boxes": [], "all_boxes": []}, f"OCR Redaction skipped ({type(ocr_err).__name__}: {ocr_err})"
     finally:
         if ocr_view is not None:
             del ocr_view
@@ -459,13 +531,23 @@ def _mask_license_plates(arr, skip_boxes=None, masked_boxes=None):
     return masked_count, f"Plate Shield: {masked_count} region(s) masked"
 
 
-def _redact_sensitive_text(arr, skip_boxes=None, masked_boxes=None):
+def _redact_sensitive_text(arr, skip_boxes=None, masked_boxes=None, blur_all_text=False):
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
     result, status = _detect_ocr_line_regions(gray, img_w, img_h)
     del gray
     if isinstance(result, list):
         return 0, status
+
+    if blur_all_text:
+        candidate_boxes = result.get("all_boxes", [])
+        filtered = [b for b in candidate_boxes if not _overlaps_any(b, skip_boxes)]
+        if filtered:
+            blur_all_text_boxes(arr, filtered, pad=18, ksize=(51, 51), sigma=25, box_format="xywh")
+            if masked_boxes is not None:
+                masked_boxes.extend(filtered)
+        return len(filtered), f"OCR Redaction (all text): {len(filtered)} line(s) blurred"
+
     boxes = result.get("sensitive_boxes", [])
     masked_count = 0
     for (x, y, w_box, h_box) in boxes:
@@ -610,6 +692,7 @@ def apply_nulltracex_shield(
     ocr_redaction=False,
     plate_privacy=False,
     selected_sensors=None,
+    blur_all_text=False,
 ):
     with Image.open(image_path) as opened_img:
         had_exif, had_gps = _inspect_exif_gps(opened_img)
@@ -618,7 +701,6 @@ def apply_nulltracex_shield(
     original_array = np.array(raw_img, dtype=np.uint8)
     input_sha256 = _sha256_bytes(original_array.tobytes())
     del raw_img
-
     shielded_array = original_array.copy()
     h, w, c = original_array.shape
     summary_parts = []
@@ -629,14 +711,12 @@ def apply_nulltracex_shield(
     masked_boxes = []
     plate_note = "Plate Shield: disabled"
     ocr_note = "OCR Redaction: disabled"
-
     user_boxes = [
         [int(v) for v in s["bbox"]]
         for s in (selected_sensors or [])
         if isinstance(s, dict) and s.get("selected", True) and isinstance(s.get("bbox"), (list, tuple)) and len(s["bbox"]) == 4
     ]
     has_explicit_selection = bool(user_boxes)
-
     if mode == "targeted":
         try:
             gray = cv2.cvtColor(original_array, cv2.COLOR_RGB2GRAY)
@@ -678,37 +758,34 @@ def apply_nulltracex_shield(
         shielded_array = np.clip(img_float, 0, 255).astype(np.uint8)
         del img_float
         summary_parts.append("Global Adversarial Noise Shield Applied")
-
     if selected_sensors:
         user_sensors_masked = apply_selected_sensors(
             shielded_array, selected_sensors, noise_scale_factor=noise_scale_factor, masked_boxes=masked_boxes
         )
         summary_parts.append(f"User Sensor Selection: {user_sensors_masked} region(s) masked")
-
     if plate_privacy:
         plates_masked, plate_note = _mask_license_plates(
             shielded_array, skip_boxes=user_boxes, masked_boxes=masked_boxes
         )
         summary_parts.append(plate_note)
-
-    if ocr_redaction:
+    if ocr_redaction or blur_all_text:
         ocr_masked, ocr_note = _redact_sensitive_text(
-            shielded_array, skip_boxes=user_boxes, masked_boxes=masked_boxes
+            shielded_array,
+            skip_boxes=user_boxes,
+            masked_boxes=masked_boxes,
+            blur_all_text=blur_all_text,
         )
         summary_parts.append(ocr_note)
-
     psnr_score = calculate_psnr(original_array, shielded_array)
     ssim_score = calculate_ssim(original_array, shielded_array)
     output_sha256 = _sha256_bytes(shielded_array.tobytes())
     del original_array
-
     shielded_img = Image.fromarray(shielded_array, mode="RGB")
     del shielded_array
     shielded_img.save(output_path, "JPEG", quality=92, optimize=True)
     exif_stripped = len(shielded_img.getexif()) == 0
     shielded_img.close()
     gc.collect()
-
     summary_parts.append(f"EXIF Stripped: {'Yes' if exif_stripped else 'No'}")
     verification_meta = {
         "mode": mode,

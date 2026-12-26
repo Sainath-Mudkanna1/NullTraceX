@@ -9,7 +9,6 @@ import traceback
 import uuid
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
-
 import cv2
 import numpy as np
 from flask import (
@@ -20,7 +19,6 @@ from PIL import Image, UnidentifiedImageError
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
-
 from shield_engine import (
     FACE_CASCADE,
     apply_nulltracex_shield,
@@ -39,7 +37,6 @@ app = Flask(__name__)
 
 DEV_FALLBACK_KEY = "nulltracex-dev-fallback-key"
 ON_RENDER = bool(os.environ.get("RENDER"))
-
 app.secret_key = (
     os.environ.get("SECRET_KEY")
     or os.environ.get("RENDER_SERVICE_ID")
@@ -54,7 +51,6 @@ if ON_RENDER and app.secret_key == DEV_FALLBACK_KEY:
     print("WARNING: SECRET_KEY is not set. Set a long random value in your Render environment.")
 
 SITE_URL = os.environ.get("SITE_URL", "https://www.nulltracex.cv").rstrip("/")
-
 if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
@@ -711,7 +707,9 @@ def shield():
         noise_scale = 0.8
     ocr_redaction = "ocr_redaction" in request.form
     plate_privacy = "plate_privacy" in request.form
+    blur_all_text = "blur_all_text" in request.form
     force_recheck = "force_recheck" in request.form
+
     selected_sensors = []
     raw_sensors = request.form.get("selected_sensors", "")
     if raw_sensors:
@@ -722,16 +720,19 @@ def shield():
                 selected_sensors = [s for s in cleaned if s.get("selected", True)]
         except json.JSONDecodeError:
             selected_sensors = []
+
     file_ext = os.path.splitext(file.filename)[1].lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         flash("Unsupported image format. Please upload JPG, JPEG, PNG, or WEBP.")
         return redirect(url_for("index"))
+
     unique_id = uuid.uuid4().hex[:16]
     input_filename = f"orig_{unique_id}{file_ext}"
     output_filename = f"shielded_{unique_id}.jpg"
     input_path = os.path.join(app.config["UPLOAD_FOLDER"], input_filename)
     output_path = os.path.join(app.config["OUTPUT_FOLDER"], output_filename)
     file.save(input_path)
+
     try:
         with Image.open(input_path) as check_img:
             check_img.verify()
@@ -743,10 +744,11 @@ def shield():
             ocr_redaction=ocr_redaction,
             plate_privacy=plate_privacy,
             selected_sensors=selected_sensors,
+            blur_all_text=blur_all_text,
         )
         recheck_count = 0
-        user_boxes = [s["bbox"] for s in selected_sensors if s.get("bbox")]
-        if (ocr_redaction or plate_privacy) and (not user_boxes or force_recheck):
+        user_boxes = [s["bbox"] for s in selected_sensors if s.get("selected", True) and s.get("bbox")]
+        if (ocr_redaction or plate_privacy or blur_all_text) and (not user_boxes or force_recheck):
             recheck_count, recheck_note = safety_recheck(
                 input_path, output_path, include_plates=plate_privacy, skip_boxes=user_boxes
             )
@@ -758,9 +760,11 @@ def shield():
         meta_record["recheck_masked"] = recheck_count
         with STATE_LOCK:
             REPORT_META_CACHE[output_filename] = meta_record
+
         ssim_val = meta_record.get("ssim")
         if ssim_val is not None:
             metrics_summary = f"{metrics_summary} | SSIM: {ssim_val}"
+
         return render_template(
             "index.html",
             original_img=input_filename,
@@ -773,6 +777,7 @@ def shield():
             noise_scale=noise_scale,
             ocr_redaction=ocr_redaction,
             plate_privacy=plate_privacy,
+            blur_all_text=blur_all_text,
             detected_sensors=selected_sensors,
         )
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as img_err:
