@@ -31,7 +31,7 @@ MAX_FALLBACK_BLOCKS = 16
 _JUNK_TEXT_RE = re.compile(r"^[^A-Za-z0-9]+$")
 _PLATE_STRICT_RE = re.compile(r"\b[A-Z]{2}[\s\-]?\d{1,2}[\s\-]?[A-Z]{1,3}[\s\-]?\d{4}\b")
 _PLATE_OCR_RE = re.compile(
-    r"^(?:[A-Z]{2}[\s\-]?\d{1,2}[\s\-]?[A-Z]{0,3}[\s\-]?\d{3,4}|MH\s*00\s*XX\s*0000)$",
+    r"\b[A-Z]{2}[\s\-]?\d{1,2}[\s\-]?[A-Z]{0,3}[\s\-]?\d{1,4}\b",
     re.IGNORECASE,
 )
 
@@ -273,7 +273,7 @@ def _ocr_plate_boxes(gray, img_w, img_h):
     for tokens in lines.values():
         joined = re.sub(r"\s+", " ", " ".join(t for t, *_ in tokens)).strip()
         upper = joined.upper()
-        if _PLATE_OCR_RE.match(upper) or ("MH" in upper and "0000" in upper):
+        if _PLATE_OCR_RE.search(upper) or ("MH" in upper and "0000" in upper):
             x1 = min(x for _, x, _, _, _ in tokens)
             y1 = min(y for _, _, y, _, _ in tokens)
             x2 = max(x + w for _, x, _, w, _ in tokens)
@@ -394,12 +394,20 @@ def _mask_license_plates(arr):
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
     plates = _detect_plate_boxes(gray, img_w, img_h)
+
+    if not plates and HAS_TESSERACT and get_process_rss_mb() <= RSS_SOFT_LIMIT_MB:
+        _, bw = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        plates = _ocr_plate_boxes(bw, img_w, img_h)
+        del bw
+
     del gray
     masked_count = 0
     for (x, y, pw, ph) in plates:
-        pad_x = int(pw * 0.06)
-        pad_y = int(ph * 0.10)
-        if _pixelate_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, block_divisor=8):
+        pad_x = max(6, int(pw * 0.12))
+        pad_y = max(4, int(ph * 0.20))
+        ok_pix = _pixelate_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, block_divisor=6)
+        ok_blur = _blur_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, ksize=25)
+        if ok_pix or ok_blur:
             masked_count += 1
     return masked_count, f"Plate Shield: {masked_count} region(s) masked"
 
@@ -526,11 +534,14 @@ def apply_selected_sensors(arr, selected_sensors, noise_scale_factor=1.0, masked
         x, y, bw, bh = [int(v) for v in bbox]
         if any(_iou([x, y, bw, bh], sb) >= 0.7 for sb in seen):
             continue
+        stype = str(item.get("type", "")).lower()
         mode = item.get("mask_mode", "shield")
+        if stype in ("plate", "manual") and mode == "shield":
+            mode = "pixelate"
         if mode == "blur":
             ok = _blur_region(arr, x, y, bw, bh, ksize=35)
         elif mode == "pixelate":
-            ok = _pixelate_region(arr, x, y, bw, bh, block_divisor=8)
+            ok = _pixelate_region(arr, x, y, bw, bh, block_divisor=6)
         else:
             ok = _apply_frequency_perturbation(arr, x, y, bw, bh, scale_factor=noise_scale_factor)
         if ok:
@@ -643,3 +654,4 @@ def apply_nulltracex_shield(
         "rss_mb_after": get_process_rss_mb(),
     }
     return psnr_score, " | ".join(summary_parts), verification_meta
+
