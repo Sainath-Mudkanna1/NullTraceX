@@ -1,23 +1,25 @@
-﻿import os
-import re
+﻿import gc
 import hmac
 import json
-import time
-import uuid
-import gc
+import os
+import re
 import threading
+import time
 import traceback
+import uuid
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
-from flask import (
-    Flask, request, session, render_template, jsonify,
-    send_from_directory, flash, redirect, url_for, abort, make_response
-)
-from werkzeug.exceptions import RequestEntityTooLarge
-from werkzeug.middleware.proxy_fix import ProxyFix
+
 import cv2
 import numpy as np
+from flask import (
+    Flask, abort, flash, jsonify, make_response, redirect,
+    render_template, request, send_from_directory, session, url_for,
+)
 from PIL import Image, UnidentifiedImageError
+from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.middleware.proxy_fix import ProxyFix
+
 from shield_engine import (
     FACE_CASCADE,
     apply_nulltracex_shield,
@@ -33,6 +35,7 @@ except ImportError:
     TesseractOutput = None
 
 app = Flask(__name__)
+
 DEV_FALLBACK_KEY = "nulltracex-dev-fallback-key"
 ON_RENDER = bool(os.environ.get("RENDER"))
 app.secret_key = (
@@ -69,6 +72,7 @@ MAX_FILES_PER_DIR = 60
 MAX_SENSORS_ACCEPTED = 300
 SAFE_ASSET_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 STATE_LOCK = threading.Lock()
+REPORT_META_CACHE = {}
 
 SAFETY_RECHECK_ENABLED = os.environ.get("NULLTRACEX_SAFETY_RECHECK", "1") != "0"
 SAFETY_MAX_PASSES = int(os.environ.get("NULLTRACEX_RECHECK_PASSES", "1"))
@@ -157,15 +161,17 @@ def cleanup_directory(folder_path, ttl_seconds=FILE_TTL_SECONDS, max_files=MAX_F
                 mtime = os.path.getmtime(full_path)
                 if (now - mtime) > ttl_seconds:
                     os.remove(full_path)
+                    REPORT_META_CACHE.pop(name, None)
                 else:
-                    entries.append((mtime, full_path))
+                    entries.append((mtime, name, full_path))
             except OSError:
                 pass
         if len(entries) > max_files:
             entries.sort(key=lambda item: item[0])
-            for _, old_path in entries[: len(entries) - max_files]:
+            for _, old_name, old_path in entries[: len(entries) - max_files]:
                 try:
                     os.remove(old_path)
+                    REPORT_META_CACHE.pop(old_name, None)
                 except OSError:
                     pass
 
@@ -683,8 +689,10 @@ def shield():
     if not verify_csrf_token():
         flash("Invalid or expired form session token. Please refresh and try again.")
         return redirect(url_for("index"))
+
     cleanup_directory(app.config["UPLOAD_FOLDER"])
     cleanup_directory(app.config["OUTPUT_FOLDER"])
+
     file = request.files.get("file")
     if not file or not file.filename:
         flash("Please select one image.")
@@ -693,6 +701,7 @@ def shield():
     shield_mode = request.form.get("shield_mode", "global")
     if shield_mode not in {"global", "targeted"}:
         shield_mode = "global"
+
     try:
         noise_scale = max(0.1, min(3.0, float(request.form.get("noise_scale", 0.8))))
     except ValueError:
@@ -700,6 +709,7 @@ def shield():
 
     ocr_redaction = "ocr_redaction" in request.form
     plate_privacy = "plate_privacy" in request.form
+
     selected_sensors = []
     raw_sensors = request.form.get("selected_sensors", "")
     if raw_sensors:
@@ -726,7 +736,8 @@ def shield():
     try:
         with Image.open(input_path) as check_img:
             check_img.verify()
-        psnr_score, metrics_summary, _ = apply_nulltracex_shield(
+
+        psnr_score, metrics_summary, verification_meta = apply_nulltracex_shield(
             input_path,
             output_path,
             mode=shield_mode,
@@ -735,15 +746,29 @@ def shield():
             plate_privacy=plate_privacy,
             selected_sensors=selected_sensors,
         )
+
+        recheck_count = 0
         if ocr_redaction:
-            _, recheck_note = safety_recheck(input_path, output_path, include_plates=plate_privacy)
+            recheck_count, recheck_note = safety_recheck(input_path, output_path, include_plates=plate_privacy)
             metrics_summary = f"{metrics_summary} | {recheck_note}"
+
+        meta_record = dict(verification_meta or {})
+        meta_record["recheck_masked"] = recheck_count
+        with STATE_LOCK:
+            REPORT_META_CACHE[output_filename] = meta_record
+
+        ssim_val = meta_record.get("ssim")
+        if ssim_val is not None:
+            metrics_summary = f"{metrics_summary} | SSIM: {ssim_val}"
+
         return render_template(
             "index.html",
             original_img=input_filename,
             shielded_img=output_filename,
             psnr_score=psnr_score,
+            ssim_score=ssim_val,
             metrics_summary=metrics_summary,
+            verification_meta=meta_record,
             shield_mode=shield_mode,
             noise_scale=noise_scale,
             ocr_redaction=ocr_redaction,
@@ -771,17 +796,37 @@ def download_report(filename, psnr):
     psnr_text = psnr if re.fullmatch(r"[0-9.\-]{1,10}", psnr or "") else "N/A"
     summary = request.args.get("summary", "Processed via NullTraceX pipeline")[:500]
     summary = summary.replace("\r", " ").replace("\n", " ")
-    report_content = f"""==================================================
-NULLTRACEX PROCESSING & VERIFICATION REPORT
-==================================================
-Timestamp: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
-Protected Asset File: {filename}
-Reconstruction Quality Score (PSNR): {psnr_text} dB
-Verified Pipeline Summary: {summary}
-Note: PSNR measures visual fidelity against the resized input, not formal model-inversion resistance.
-Note: Automatic scans can miss things. Please check your photo before you share it.
-==================================================
-"""
+
+    with STATE_LOCK:
+        meta = dict(REPORT_META_CACHE.get(filename, {}))
+
+    ssim_line = f"SSIM Score: {meta['ssim']}\n" if meta.get("ssim") is not None else ""
+    gps_line = (
+        f"EXIF / GPS Audit: had_exif={meta.get('had_exif')}, had_gps={meta.get('had_gps')}, "
+        f"stripped={meta.get('exif_stripped')}\n"
+        if "exif_stripped" in meta else ""
+    )
+    hash_line = (
+        f"SHA-256 (input frame):  {meta.get('input_sha256', 'N/A')}\n"
+        f"SHA-256 (output frame): {meta.get('output_sha256', 'N/A')}\n"
+        if meta.get("input_sha256") or meta.get("output_sha256") else ""
+    )
+
+    report_content = (
+        "==================================================\n"
+        "NULLTRACEX PROCESSING & VERIFICATION REPORT\n"
+        "==================================================\n"
+        f"Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+        f"Protected Asset File: {filename}\n"
+        f"Reconstruction Quality Score (PSNR): {psnr_text} dB\n"
+        f"{ssim_line}"
+        f"{gps_line}"
+        f"{hash_line}"
+        f"Verified Pipeline Summary: {summary}\n"
+        "Note: PSNR/SSIM measure visual fidelity against the resized input, not formal model-inversion resistance.\n"
+        "Note: Automatic scans can miss things. Please check your photo before you share it.\n"
+        "==================================================\n"
+    )
     response = make_response(report_content)
     response.headers["Content-Disposition"] = f"attachment; filename=NullTraceX_Report_{filename}.txt"
     response.headers["Content-Type"] = "text/plain; charset=utf-8"

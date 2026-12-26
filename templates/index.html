@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#eef2ec">
-    <title>Hide Phone Number, Face & GPS in Photos - Free | NullTraceX</title>
+    <title>Hide Phone Number, Face &amp; GPS in Photos - Free | NullTraceX</title>
     <meta name="description" content="Can AI read your photo? Hide phone numbers, faces, ID details, number plates and GPS location in seconds. Free online photo privacy tool.">
     <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, hide ID card details, protect photo from AI, photo privacy tool">
     <meta name="robots" content="index, follow">
@@ -15,11 +15,11 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.nulltracex.cv/">
     <meta property="og:title" content="Before you share that photo, see what it leaks.">
-    <meta property="og:description" content="Spot hidden GPS, IDs, number plates, and faces—and remove only what shouldn't leave the room.">
+    <meta property="og:description" content="Spot hidden GPS, IDs, number plates, and faces-and remove only what shouldn't leave the room.">
     <meta property="og:image" content="https://www.nulltracex.cv/static/logo.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Before you share that photo, see what it leaks.">
-    <meta name="twitter:description" content="Spot hidden GPS, IDs, number plates, and faces—and remove only what shouldn't leave the room.">
+    <meta name="twitter:description" content="Spot hidden GPS, IDs, number plates, and faces-and remove only what shouldn't leave the room.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -75,7 +75,7 @@
         }
         .brand { display: flex; align-items: center; gap: 10px; }
         .brand img { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line-2); background: #fff; }
-        .brand-name { font-family: var(--display); font-weight: 700; font-size: 1.02rem; letter-spacing: -0.01em; text-transform: none; }
+        .brand-name { font-family: var(--display); font-weight: 700; font-size: 1.02rem; letter-spacing: -0.01em; }
         .status-pill {
             font-family: var(--mono); font-size: 0.74rem; color: var(--emerald);
             border: 1px solid rgba(25, 107, 69, 0.35); background: rgba(25, 107, 69, 0.08);
@@ -160,6 +160,17 @@
         }
         .mini-btn:hover { border-color: var(--olive); background: #e3eae0; }
         .sensor-toolbar .sensor-count { margin-left: auto; }
+        .manual-box-panel {
+            background: var(--inset); border: 1px solid var(--line); border-radius: 6px;
+            padding: 10px 12px; margin-bottom: 10px;
+        }
+        .manual-box-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: center; margin-top: 6px;
+        }
+        .manual-box-grid input {
+            width: 100%; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 4px;
+            font-family: var(--mono); font-size: 0.78rem; background: #fff;
+        }
         .sensor-groups { display: flex; flex-direction: column; gap: 8px; }
         .empty-note { color: var(--muted); font-size: 0.88rem; }
         .sensor-group-card { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -265,6 +276,7 @@
             .telemetry li:nth-child(2) { border-right: 0; }
             .telemetry li:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
             .hero { padding-top: 28px; }
+            .manual-box-grid { grid-template-columns: 1fr 1fr; }
         }
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
@@ -284,7 +296,7 @@
     <div class="hero">
         <span class="hero-tag">A Shield to Protect, Not Destroy</span>
         <h1>Before you share that photo, see what it leaks.</h1>
-        <p>Spot hidden GPS, IDs, number plates, and faces—and remove only what shouldn't leave the room.</p>
+        <p>Spot hidden GPS, IDs, number plates, and faces-and remove only what shouldn't leave the room.</p>
     </div>
     {% with messages = get_flashed_messages() %}
       {% if messages %}
@@ -310,7 +322,7 @@
             <div id="scan-status" class="scan-status" role="status" aria-live="polite"></div>
             <ul class="telemetry" aria-label="What the scan checks">
                 <li><span class="tel-name">EXIF / GPS leak check</span><span class="tel-state"><span class="dot"></span>online</span></li>
-                <li><span class="tel-name">OCR / ID detection</span><span class="tel-state"><span class="dot"></span>online</span></li>
+                <li><span class="tel-name">Line-aware OCR / ID</span><span class="tel-state"><span class="dot"></span>online</span></li>
                 <li><span class="tel-name">Plate masking</span><span class="tel-state"><span class="dot"></span>online</span></li>
                 <li><span class="tel-name">Adversarial shield</span><span class="tel-state"><span class="dot"></span>online</span></li>
             </ul>
@@ -325,6 +337,16 @@
                             <button type="button" class="mini-btn" onclick="setAllSensors(true)">Select all</button>
                             <button type="button" class="mini-btn" onclick="setAllSensors(false)">Select none</button>
                             <span id="sensorCount" class="sensor-count" aria-live="polite"></span>
+                        </div>
+                        <div class="manual-box-panel">
+                            <span class="group-title" style="margin-bottom:4px;">Manual box fallback (for missed IDs or plates)</span>
+                            <div class="manual-box-grid">
+                                <input type="number" id="boxX" placeholder="X px" min="0">
+                                <input type="number" id="boxY" placeholder="Y px" min="0">
+                                <input type="number" id="boxW" placeholder="W px" min="1">
+                                <input type="number" id="boxH" placeholder="H px" min="1">
+                                <button type="button" class="mini-btn" onclick="addManualBox()">Add box</button>
+                            </div>
                         </div>
                         <div id="sensorList" class="sensor-groups">
                             <div class="empty-note">Choose a photo and press <strong>Quick scan</strong>. Faces, text, IDs and plates will be grouped here so you can toggle whole groups fast.</div>
@@ -382,6 +404,12 @@
             <h3>what we did</h3>
             <p>Protection type: <strong style="color: var(--olive-soft);">{{ (shield_mode or 'global').capitalize() }} shield</strong></p>
             <p>Photo quality score (PSNR): <strong style="color: var(--emerald);">{{ psnr_score }} dB</strong> (higher = looks closer to the original)</p>
+            {% if ssim_score is defined and ssim_score is not none %}
+            <p>Structural similarity (SSIM): <strong style="color: var(--olive-soft);">{{ ssim_score }}</strong></p>
+            {% endif %}
+            {% if verification_meta is defined and verification_meta.get('had_gps') is not none %}
+            <p>GPS / EXIF audit: <strong>GPS present before strip: {{ 'Yes' if verification_meta.get('had_gps') else 'No' }}</strong> | Stripped: <strong>{{ 'Yes' if verification_meta.get('exif_stripped') else 'No' }}</strong></p>
+            {% endif %}
             <p>{{ metrics_summary }}</p>
             <div class="check-first">
                 <strong>Check before you share.</strong> Zoom in on your photo. Make sure phone numbers, ID numbers, faces and addresses are really hidden. Automatic scans can miss things.
@@ -411,6 +439,7 @@
     const CATEGORY_META = {
         face: { key: 'face', title: 'Faces' },
         plate: { key: 'plate', title: 'Number plates' },
+        manual: { key: 'manual', title: 'Manual boxes' },
         text: { key: 'text', title: 'Text & sensitive details' },
         id: { key: 'text', title: 'Text & sensitive details' },
         phone: { key: 'text', title: 'Text & sensitive details' },
@@ -421,6 +450,7 @@
         if (CATEGORY_META[t]) return CATEGORY_META[t];
         if (t.includes('face')) return CATEGORY_META.face;
         if (t.includes('plate')) return CATEGORY_META.plate;
+        if (t.includes('manual')) return CATEGORY_META.manual;
         if (t.includes('text') || t.includes('ocr') || t.includes('id') || t.includes('phone') || t.includes('email')) {
             return CATEGORY_META.text;
         }
@@ -453,6 +483,29 @@
             nameDisplay.textContent = 'No photo chosen yet';
             scanStatus.textContent = '';
         }
+    }
+    function addManualBox() {
+        const x = parseInt(document.getElementById('boxX').value, 10);
+        const y = parseInt(document.getElementById('boxY').value, 10);
+        const w = parseInt(document.getElementById('boxW').value, 10);
+        const h = parseInt(document.getElementById('boxH').value, 10);
+        const scanStatus = document.getElementById('scan-status');
+        if ([x, y, w, h].some(Number.isNaN) || x < 0 || y < 0 || w <= 0 || h <= 0) {
+            scanStatus.textContent = 'Enter valid X, Y, W, H pixel values for the manual box.';
+            return;
+        }
+        const manualIdx = scannedSensorsData.filter(function (s) { return s.type === 'manual'; }).length + 1;
+        scannedSensorsData.push({
+            id: 'manual_' + Date.now() + '_' + manualIdx,
+            label: 'Manual Box #' + manualIdx + ' (' + w + 'x' + h + 'px @ ' + x + ',' + y + ')',
+            type: 'manual',
+            bbox: [x, y, w, h],
+            selected: true,
+            mask_mode: 'pixelate',
+            sensitive: true
+        });
+        renderSensorChecklist(scannedSensorsData);
+        scanStatus.textContent = 'Added manual redaction box #' + manualIdx + '.';
     }
     function updateSensorCount() {
         const all = document.querySelectorAll('#sensorList .sub-sensor-check');
@@ -490,7 +543,7 @@
         listEl.innerHTML = '';
         if (!sensors || sensors.length === 0) {
             toolbar.hidden = true;
-            listEl.innerHTML = '<div class="empty-note">We did not find anything to hide. You can still run the protection.</div>';
+            listEl.innerHTML = '<div class="empty-note">We did not find anything to hide. You can still run the protection or add a manual box above.</div>';
             return;
         }
         const groups = {};
@@ -588,7 +641,9 @@
                 scanStatus.textContent = data.error || 'Scan did not finish.';
                 return;
             }
-            scannedSensorsData = Array.isArray(data.sensors) ? data.sensors : [];
+            const manuals = scannedSensorsData.filter(function (s) { return s.type === 'manual'; });
+            const detected = Array.isArray(data.sensors) ? data.sensors : [];
+            scannedSensorsData = detected.concat(manuals);
             renderSensorChecklist(scannedSensorsData);
             scanStatus.textContent = 'Found ' + scannedSensorsData.length + ' item(s) grouped by type.';
         } catch (err) {
