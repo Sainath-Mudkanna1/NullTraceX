@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
-    <meta name="theme-color" content="#f5f7f4">
+    <meta name="theme-color" content="#eef2ec">
     <title>Hide Phone Number, Face & GPS in Photos - Free | NullTraceX</title>
     <meta name="description" content="Can AI read your photo? Hide phone numbers, faces, ID details, number plates and GPS location in seconds. Free online photo privacy tool.">
     <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, hide ID card details, protect photo from AI, photo privacy tool">
@@ -14,30 +14,34 @@
     <meta name="google-site-verification" content="wXaFx1PpG0rkv9nQwW-DwvBaI0usMakJdstNTnjF674">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.nulltracex.cv/">
-    <meta property="og:title" content="What does your photo leak to AI & OSINT?">
-    <meta property="og:description" content="Hide faces, phone numbers, ID details, number plates and GPS location. Free. Takes about 10 seconds.">
+    <meta property="og:title" content="Before you share that photo, see what it leaks.">
+    <meta property="og:description" content="Spot hidden GPS, IDs, number plates, and faces—and remove only what shouldn't leave the room.">
     <meta property="og:image" content="https://www.nulltracex.cv/static/logo.png">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="What does your photo leak to AI & OSINT?">
-    <meta name="twitter:description" content="Hide faces, phone numbers, ID details, number plates and GPS location. Free to try.">
+    <meta name="twitter:title" content="Before you share that photo, see what it leaks.">
+    <meta name="twitter:description" content="Spot hidden GPS, IDs, number plates, and faces—and remove only what shouldn't leave the room.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #f6f8f5;
-            --panel: #ffffff;
-            --panel-2: #f1f4ee;
-            --inset: #eef2eb;
-            --line: #cfd7c9;
-            --line-2: #aebba6;
-            --text: #161d17;
-            --muted: #4d594f;
+            --bg: #eef2ec;
+            --panel: #fafbf8;
+            --panel-2: #e6ece2;
+            --inset: #f2f5f0;
+            --line: #c7d1c3;
+            --line-2: #9fae99;
+            --text: #151c16;
+            --muted: #4b594e;
             --olive: #2f4f36;
             --olive-bright: #3c6645;
-            --olive-soft: #223b27;
+            --olive-soft: #203825;
             --emerald: #196b45;
             --amber: #9a5b00;
             --danger: #b42318;
-            --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
-            --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+            --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --display: "Space Grotesk", "IBM Plex Sans", sans-serif;
         }
         *, *::before, *::after { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
@@ -46,14 +50,11 @@
             font-family: var(--sans); color: var(--text); line-height: 1.5;
             background-color: var(--bg);
             background-image:
-                radial-gradient(circle at 86% 10%, rgba(47, 79, 54, 0.08) 0, rgba(47, 79, 54, 0.08) 120px, transparent 121px),
-                radial-gradient(circle at 86% 10%, transparent 0, transparent 178px, rgba(47, 79, 54, 0.09) 179px, rgba(47, 79, 54, 0.09) 180px, transparent 181px),
-                linear-gradient(135deg, rgba(47, 79, 54, 0.045) 25%, transparent 25%),
-                linear-gradient(225deg, rgba(47, 79, 54, 0.045) 25%, transparent 25%),
-                linear-gradient(rgba(47, 79, 54, 0.065) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(47, 79, 54, 0.065) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px, 36px 36px, 36px 36px;
-            background-position: 0 0, 0 0, 0 0, 24px 0, 0 0, 0 0;
+                radial-gradient(ellipse 680px 420px at 92% 8%, rgba(47, 79, 54, 0.08), transparent 70%),
+                repeating-radial-gradient(circle at 88% 14%, rgba(47, 79, 54, 0.065) 0 1px, transparent 1px 44px),
+                linear-gradient(rgba(47, 79, 54, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(47, 79, 54, 0.045) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
             background-attachment: fixed;
         }
         body::before {
@@ -74,7 +75,7 @@
         }
         .brand { display: flex; align-items: center; gap: 10px; }
         .brand img { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line-2); background: #fff; }
-        .brand-name { font-family: var(--mono); font-weight: 700; font-size: 0.96rem; letter-spacing: 0.4px; text-transform: uppercase; }
+        .brand-name { font-family: var(--display); font-weight: 700; font-size: 1.02rem; letter-spacing: -0.01em; text-transform: none; }
         .status-pill {
             font-family: var(--mono); font-size: 0.74rem; color: var(--emerald);
             border: 1px solid rgba(25, 107, 69, 0.35); background: rgba(25, 107, 69, 0.08);
@@ -88,8 +89,9 @@
             border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 9px; margin-bottom: 10px;
         }
         .hero h1 {
+            font-family: var(--display);
             font-size: clamp(1.9rem, 5vw, 2.95rem); line-height: 1.08; margin: 0 0 12px;
-            letter-spacing: -0.9px; font-weight: 750; max-width: 17em; color: var(--text);
+            letter-spacing: -0.03em; font-weight: 700; max-width: 17em; color: var(--text);
         }
         .hero p { margin: 0; color: var(--muted); font-size: 1.04rem; max-width: 42em; }
         .flash {
@@ -99,12 +101,12 @@
         }
         .dropzone {
             position: relative; display: block; cursor: pointer; overflow: hidden;
-            border: 1.5px dashed var(--line-2); border-radius: 8px; background: rgba(255, 255, 255, 0.94);
+            border: 1.5px dashed var(--line-2); border-radius: 8px; background: rgba(250, 251, 248, 0.94);
             padding: 34px 20px; text-align: center; transition: border-color .15s ease, background .15s ease;
             box-shadow: 0 1px 2px rgba(22, 29, 23, 0.05);
         }
         .dropzone:hover, .dropzone.dragover, .dropzone:focus-within {
-            border-color: var(--olive); background: #f8faf7;
+            border-color: var(--olive); background: #ffffff;
         }
         .dropzone .dz-icon {
             width: 44px; height: 44px; margin: 0 auto 10px; border: 1px solid var(--line-2);
@@ -132,7 +134,7 @@
         .scan-status { font-family: var(--mono); font-size: 0.8rem; color: var(--olive-soft); min-height: 1.3em; margin-top: 8px; }
         .telemetry {
             display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 18px 0 0; padding: 0;
-            list-style: none; border: 1px solid var(--line-2); border-radius: 8px; background: rgba(255, 255, 255, 0.95); overflow: hidden;
+            list-style: none; border: 1px solid var(--line-2); border-radius: 8px; background: rgba(250, 251, 248, 0.96); overflow: hidden;
         }
         .telemetry li { padding: 11px 14px; border-right: 1px solid var(--line); }
         .telemetry li:last-child { border-right: 0; }
@@ -140,7 +142,7 @@
         .tel-state { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; font-weight: 600; }
         .inspector { margin-top: 22px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
         .stack { display: flex; flex-direction: column; gap: 14px; }
-        .module { background: rgba(255, 255, 255, 0.96); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 1px 2px rgba(22, 29, 23, 0.04); }
+        .module { background: rgba(250, 251, 248, 0.97); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 1px 2px rgba(22, 29, 23, 0.04); }
         .module-head {
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
             padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2);
@@ -204,7 +206,7 @@
         .action-btn:disabled { opacity: .7; cursor: wait; }
         .result { margin-top: 30px; }
         .result-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-        .result h2 { font-size: 1.2rem; margin: 0; }
+        .result h2 { font-family: var(--display); font-size: 1.2rem; margin: 0; }
         .src-chip { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); background: #ffffff; border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 9px; word-break: break-all; }
         .slider-container {
             position: relative; width: 100%; overflow: hidden; border-radius: 8px;
@@ -235,7 +237,7 @@
             opacity: 0; cursor: ew-resize; z-index: 3; touch-action: pan-y;
         }
         .slider-help { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 7px; }
-        .metrics-card { background: rgba(255, 255, 255, 0.96); border: 1px solid var(--line-2); border-radius: 8px; padding: 16px; margin-top: 16px; font-size: 0.92rem; }
+        .metrics-card { background: rgba(250, 251, 248, 0.97); border: 1px solid var(--line-2); border-radius: 8px; padding: 16px; margin-top: 16px; font-size: 0.92rem; }
         .metrics-card h3 { margin: 0 0 8px; font-family: var(--mono); color: var(--olive-soft); font-size: 0.85rem; text-transform: uppercase; }
         .metrics-card p { margin: 4px 0; }
         .check-first {
@@ -280,9 +282,9 @@
         <span class="status-pill"><span class="dot"></span>scanner ready</span>
     </header>
     <div class="hero">
-        <span class="hero-tag">Defence-Grade OPSEC Visual Shield</span>
-        <h1>What does your photo leak to AI &amp; OSINT?</h1>
-        <p>Drop a photo and see the faces, numbers, plates and GPS data hiding in it, then remove them in about 10 seconds.</p>
+        <span class="hero-tag">A Shield to Protect, Not Destroy</span>
+        <h1>Before you share that photo, see what it leaks.</h1>
+        <p>Spot hidden GPS, IDs, number plates, and faces—and remove only what shouldn't leave the room.</p>
     </div>
     {% with messages = get_flashed_messages() %}
       {% if messages %}
@@ -664,7 +666,7 @@
                 if (container && !container.querySelector('.img-load-note')) {
                     const note = document.createElement('div');
                     note.className = 'img-load-note';
-                    note.style.cssText = 'position:relative;padding:24px 16px;color:#161d17;background:#ffffff;font-size:0.9rem;text-align:center;';
+                    note.style.cssText = 'position:relative;padding:24px 16px;color:#151c16;background:#ffffff;font-size:0.9rem;text-align:center;';
                     note.textContent = 'Preview image could not be loaded. Use "Download protected photo" below to view your image.';
                     container.prepend(note);
                 }
