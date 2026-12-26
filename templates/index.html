@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#060911">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#f5f7f4">
     <title>Hide Phone Number, Face & GPS in Photos - Free | NullTraceX</title>
     <meta name="description" content="Can AI read your photo? Hide phone numbers, faces, ID details, number plates and GPS location in seconds. Free online photo privacy tool.">
     <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, hide ID card details, protect photo from AI, photo privacy tool">
@@ -22,126 +22,141 @@
     <meta name="twitter:description" content="Hide faces, phone numbers, ID details, number plates and GPS location. Free to try.">
     <style>
         :root {
-            --bg: #060911;
-            --panel: #0c1322;
-            --panel-2: #0a101d;
-            --inset: #070c17;
-            --line: #1b2740;
-            --line-2: #263553;
-            --text: #e8edf6;
-            --muted: #8f9bb3;
-            --cyan: #22d3ee;
-            --cyan-soft: #7be3f5;
-            --emerald: #34d399;
-            --amber: #fbbf24;
-            --danger: #f87171;
+            --bg: #f6f8f5;
+            --panel: #ffffff;
+            --panel-2: #f1f4ee;
+            --inset: #eef2eb;
+            --line: #cfd7c9;
+            --line-2: #aebba6;
+            --text: #161d17;
+            --muted: #4d594f;
+            --olive: #2f4f36;
+            --olive-bright: #3c6645;
+            --olive-soft: #223b27;
+            --emerald: #196b45;
+            --amber: #9a5b00;
+            --danger: #b42318;
             --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
             --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
         *, *::before, *::after { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
         body {
-            margin: 0; padding: 0 20px 40px;
+            margin: 0; padding: 0 20px 44px;
             font-family: var(--sans); color: var(--text); line-height: 1.5;
             background-color: var(--bg);
             background-image:
-                linear-gradient(rgba(34, 211, 238, 0.035) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(34, 211, 238, 0.035) 1px, transparent 1px);
-            background-size: 36px 36px;
+                radial-gradient(circle at 86% 10%, rgba(47, 79, 54, 0.08) 0, rgba(47, 79, 54, 0.08) 120px, transparent 121px),
+                radial-gradient(circle at 86% 10%, transparent 0, transparent 178px, rgba(47, 79, 54, 0.09) 179px, rgba(47, 79, 54, 0.09) 180px, transparent 181px),
+                linear-gradient(135deg, rgba(47, 79, 54, 0.045) 25%, transparent 25%),
+                linear-gradient(225deg, rgba(47, 79, 54, 0.045) 25%, transparent 25%),
+                linear-gradient(rgba(47, 79, 54, 0.065) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(47, 79, 54, 0.065) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px, 36px 36px, 36px 36px;
+            background-position: 0 0, 0 0, 0 0, 24px 0, 0 0, 0 0;
             background-attachment: fixed;
         }
-        body::after {
-            content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
-            background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.018) 0 1px, transparent 1px 4px);
+        body::before {
+            content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background:
+                linear-gradient(to right, rgba(47, 79, 54, 0.14) 14px, transparent 14px) 0 0 / 100% 6px no-repeat,
+                linear-gradient(to left, rgba(47, 79, 54, 0.14) 14px, transparent 14px) 100% 100% / 100% 6px no-repeat;
         }
-        .shell { width: 100%; max-width: 940px; margin: 0 auto; }
-        :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+        .shell { position: relative; z-index: 1; width: 100%; max-width: 940px; margin: 0 auto; }
+        :focus-visible { outline: 2px solid var(--olive); outline-offset: 2px; }
         .visually-hidden {
             position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
             overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
         }
         .topbar {
             display: flex; align-items: center; justify-content: space-between; gap: 12px;
-            padding: 18px 0; border-bottom: 1px solid var(--line);
+            padding: 18px 0; border-bottom: 2px solid var(--line-2);
         }
         .brand { display: flex; align-items: center; gap: 10px; }
-        .brand img { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; }
-        .brand-name { font-family: var(--mono); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.2px; }
+        .brand img { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line-2); background: #fff; }
+        .brand-name { font-family: var(--mono); font-weight: 700; font-size: 0.96rem; letter-spacing: 0.4px; text-transform: uppercase; }
         .status-pill {
             font-family: var(--mono); font-size: 0.74rem; color: var(--emerald);
-            border: 1px solid rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.07);
-            padding: 3px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 7px;
+            border: 1px solid rgba(25, 107, 69, 0.35); background: rgba(25, 107, 69, 0.08);
+            padding: 3px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 7px; font-weight: 600;
         }
         .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); display: inline-block; }
-        .hero { padding: 40px 0 22px; }
-        .hero h1 {
-            font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.08; margin: 0 0 12px;
-            letter-spacing: -1px; font-weight: 750; max-width: 16em;
+        .hero { padding: 38px 0 22px; }
+        .hero-tag {
+            display: inline-block; font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase;
+            letter-spacing: 0.8px; color: var(--olive-soft); background: rgba(47, 79, 54, 0.09);
+            border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 9px; margin-bottom: 10px;
         }
-        .hero p { margin: 0; color: var(--muted); font-size: 1.05rem; max-width: 40em; }
+        .hero h1 {
+            font-size: clamp(1.9rem, 5vw, 2.95rem); line-height: 1.08; margin: 0 0 12px;
+            letter-spacing: -0.9px; font-weight: 750; max-width: 17em; color: var(--text);
+        }
+        .hero p { margin: 0; color: var(--muted); font-size: 1.04rem; max-width: 42em; }
         .flash {
-            background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.5);
-            color: #fecaca; padding: 11px 14px; border-radius: 6px; margin-bottom: 16px;
+            background: #fef3f2; border: 1px solid #f04438;
+            color: var(--danger); padding: 11px 14px; border-radius: 6px; margin-bottom: 16px;
             font-size: 0.9rem; font-family: var(--mono);
         }
         .dropzone {
             position: relative; display: block; cursor: pointer; overflow: hidden;
-            border: 1px dashed var(--line-2); border-radius: 8px; background: var(--panel);
+            border: 1.5px dashed var(--line-2); border-radius: 8px; background: rgba(255, 255, 255, 0.94);
             padding: 34px 20px; text-align: center; transition: border-color .15s ease, background .15s ease;
+            box-shadow: 0 1px 2px rgba(22, 29, 23, 0.05);
         }
         .dropzone:hover, .dropzone.dragover, .dropzone:focus-within {
-            border-color: var(--cyan); background: #0d1628;
+            border-color: var(--olive); background: #f8faf7;
         }
         .dropzone .dz-icon {
             width: 44px; height: 44px; margin: 0 auto 10px; border: 1px solid var(--line-2);
             border-radius: 8px; display: flex; align-items: center; justify-content: center;
-            color: var(--cyan); font-size: 1.3rem; background: var(--inset);
+            color: var(--olive-soft); font-size: 1.25rem; font-family: var(--mono); font-weight: 700; background: var(--inset);
         }
         .dz-title { font-weight: 650; font-size: 1.05rem; }
         .dz-sub { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
         .dropzone.scanning::after {
             content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
-            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            background: linear-gradient(90deg, transparent, var(--olive-bright), transparent);
             animation: sweep 1.2s linear infinite;
         }
         @keyframes sweep { from { top: 0; } to { top: 100%; } }
         .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
         .scan-btn {
             display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-            background: var(--cyan); color: #04151a; border: 1px solid var(--cyan);
+            background: var(--olive); color: #ffffff; border: 1px solid var(--olive-soft);
             padding: 11px 20px; border-radius: 6px; font-weight: 700; font-size: 0.95rem; font-family: inherit;
         }
-        .scan-btn:hover { background: var(--cyan-soft); }
+        .scan-btn:hover { background: var(--olive-bright); }
         .scan-btn:disabled { opacity: .6; cursor: wait; }
         .file-name { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); flex: 1; min-width: 180px; word-break: break-all; }
         .file-name strong { color: var(--text); font-weight: 600; }
-        .scan-status { font-family: var(--mono); font-size: 0.8rem; color: var(--cyan); min-height: 1.3em; margin-top: 8px; }
+        .scan-status { font-family: var(--mono); font-size: 0.8rem; color: var(--olive-soft); min-height: 1.3em; margin-top: 8px; }
         .telemetry {
             display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 18px 0 0; padding: 0;
-            list-style: none; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); overflow: hidden;
+            list-style: none; border: 1px solid var(--line-2); border-radius: 8px; background: rgba(255, 255, 255, 0.95); overflow: hidden;
         }
         .telemetry li { padding: 11px 14px; border-right: 1px solid var(--line); }
         .telemetry li:last-child { border-right: 0; }
         .tel-name { display: block; font-size: 0.84rem; font-weight: 600; }
-        .tel-state { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; }
+        .tel-state { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; font-weight: 600; }
         .inspector { margin-top: 22px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
         .stack { display: flex; flex-direction: column; gap: 14px; }
-        .module { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+        .module { background: rgba(255, 255, 255, 0.96); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 1px 2px rgba(22, 29, 23, 0.04); }
         .module-head {
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
-            padding: 10px 14px; border-bottom: 1px solid var(--line);
+            padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2);
+            border-top-left-radius: 8px; border-top-right-radius: 8px;
         }
-        .module-title { font-family: var(--mono); font-size: 0.8rem; color: var(--cyan-soft); font-weight: 600; }
+        .module-title { font-family: var(--mono); font-size: 0.8rem; color: var(--olive-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
         .module-body { padding: 14px; }
         .sensor-count { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); }
         .sensor-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
         .sensor-toolbar[hidden] { display: none; }
         .mini-btn {
-            background: var(--inset); color: var(--cyan-soft); border: 1px solid var(--line-2);
+            background: var(--inset); color: var(--olive-soft); border: 1px solid var(--line-2);
             padding: 5px 11px; border-radius: 4px; font-size: 0.78rem; font-weight: 600;
             cursor: pointer; font-family: var(--mono);
         }
-        .mini-btn:hover { border-color: var(--cyan); }
+        .mini-btn:hover { border-color: var(--olive); background: #e3eae0; }
         .sensor-toolbar .sensor-count { margin-left: auto; }
         .sensor-groups { display: flex; flex-direction: column; gap: 8px; }
         .empty-note { color: var(--muted); font-size: 0.88rem; }
@@ -156,61 +171,61 @@
         .group-actions { display: flex; align-items: center; gap: 8px; }
         .sensor-mode-select { width: auto; min-width: 110px; padding: 5px 8px; font-size: 0.8rem; font-family: var(--mono); }
         .detail-btn {
-            background: transparent; color: var(--muted); border: 1px solid var(--line-2);
+            background: #ffffff; color: var(--muted); border: 1px solid var(--line-2);
             border-radius: 4px; padding: 5px 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer; font-family: var(--mono);
         }
-        .detail-btn:hover { color: var(--text); border-color: var(--cyan); }
+        .detail-btn:hover { color: var(--text); border-color: var(--olive); }
         .sensor-sublist {
             display: none; flex-direction: column; gap: 6px; padding: 8px 12px 10px 36px;
-            border-top: 1px solid var(--line); background: var(--bg);
+            border-top: 1px solid var(--line); background: #ffffff;
         }
         .sensor-sublist.open { display: flex; }
         .sensor-subrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.84rem; }
         .sensor-subrow label { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text); }
-        .sensor-subrow input { width: 15px; height: 15px; accent-color: var(--cyan); cursor: pointer; }
-        .group-toggle input, .checkbox-group input { width: 17px; height: 17px; accent-color: var(--cyan); cursor: pointer; flex-shrink: 0; }
+        .sensor-subrow input { width: 15px; height: 15px; accent-color: var(--olive); cursor: pointer; }
+        .group-toggle input, .checkbox-group input { width: 17px; height: 17px; accent-color: var(--olive); cursor: pointer; flex-shrink: 0; }
         .controls-group + .controls-group { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
         .controls-group > label, .group-title { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; }
         .hint { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; }
         select {
-            width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line-2);
+            width: 100%; background: #ffffff; color: var(--text); border: 1px solid var(--line-2);
             padding: 9px 10px; border-radius: 5px; font-size: 0.9rem; font-family: inherit;
         }
-        input[type="range"] { width: 100%; accent-color: var(--cyan); }
+        input[type="range"] { width: 100%; accent-color: var(--olive); }
         .checkbox-group { display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem; }
         .checkbox-group label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-        #slider-val { font-family: var(--mono); color: var(--cyan-soft); }
+        #slider-val { font-family: var(--mono); color: var(--olive-soft); font-weight: 700; }
         .action-btn {
-            width: 100%; margin-top: 16px; background: var(--emerald); color: #03150d;
-            border: 1px solid var(--emerald); padding: 14px; font-size: 1rem; font-weight: 700;
+            width: 100%; margin-top: 16px; background: var(--emerald); color: #ffffff;
+            border: 1px solid #135435; padding: 14px; font-size: 1rem; font-weight: 700;
             border-radius: 6px; cursor: pointer; font-family: inherit;
         }
-        .action-btn:hover { filter: brightness(1.08); }
+        .action-btn:hover { filter: brightness(1.06); }
         .action-btn:disabled { opacity: .7; cursor: wait; }
         .result { margin-top: 30px; }
         .result-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
         .result h2 { font-size: 1.2rem; margin: 0; }
-        .src-chip { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 3px 9px; word-break: break-all; }
+        .src-chip { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); background: #ffffff; border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 9px; word-break: break-all; }
         .slider-container {
             position: relative; width: 100%; overflow: hidden; border-radius: 8px;
-            border: 1px solid var(--line-2); background: #000; user-select: none; -webkit-user-select: none;
+            border: 1px solid var(--line-2); background: #141915; user-select: none; -webkit-user-select: none;
         }
         .slider-container #beforeImg { width: 100%; height: auto; display: block; }
         .slider-after { position: absolute; top: 0; left: 0; width: 50%; height: 100%; overflow: hidden; pointer-events: none; }
         .slider-after #afterImg { position: absolute; top: 0; left: 0; height: 100%; width: 100%; object-fit: cover; max-width: none; display: block; }
         .slider-divider {
-            position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--cyan);
-            transform: translateX(-50%); box-shadow: 0 0 8px rgba(0,0,0,.8); pointer-events: none; z-index: 2;
+            position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--olive-bright);
+            transform: translateX(-50%); box-shadow: 0 0 8px rgba(0,0,0,.45); pointer-events: none; z-index: 2;
         }
         .slider-divider::after {
             content: "<->"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            width: 34px; height: 32px; border-radius: 16px; background: rgba(6, 9, 17, 0.92); color: var(--cyan);
-            border: 1px solid var(--cyan); display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: var(--mono);
+            width: 34px; height: 32px; border-radius: 16px; background: #ffffff; color: var(--olive-soft);
+            border: 1.5px solid var(--olive); display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: var(--mono); font-weight: 700;
         }
         .hud-pill {
             position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: none;
             display: inline-flex; align-items: stretch; font-family: var(--mono); font-size: 0.72rem; font-weight: 700;
-            border: 1px solid var(--line-2); border-radius: 4px; overflow: hidden; background: rgba(6, 9, 17, 0.88);
+            border: 1px solid var(--line-2); border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.94);
         }
         .hud-pill span { padding: 3px 10px; }
         .hud-pill .seg-after { color: var(--emerald); border-right: 1px solid var(--line-2); }
@@ -220,26 +235,26 @@
             opacity: 0; cursor: ew-resize; z-index: 3; touch-action: pan-y;
         }
         .slider-help { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 7px; }
-        .metrics-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 16px; font-size: 0.92rem; }
-        .metrics-card h3 { margin: 0 0 8px; font-family: var(--mono); color: var(--cyan-soft); font-size: 0.85rem; }
+        .metrics-card { background: rgba(255, 255, 255, 0.96); border: 1px solid var(--line-2); border-radius: 8px; padding: 16px; margin-top: 16px; font-size: 0.92rem; }
+        .metrics-card h3 { margin: 0 0 8px; font-family: var(--mono); color: var(--olive-soft); font-size: 0.85rem; text-transform: uppercase; }
         .metrics-card p { margin: 4px 0; }
         .check-first {
             margin-top: 12px; padding: 10px 12px; border-radius: 6px; font-size: 0.86rem;
-            background: rgba(251, 191, 36, 0.07); border: 1px solid rgba(251, 191, 36, 0.35); color: #fde68a;
+            background: #fffbeb; border: 1px solid #e6b84c; color: #6e4400;
         }
         .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
         .download-btn, .report-btn {
             flex: 1; min-width: 200px; text-align: center; padding: 12px; border-radius: 6px;
             font-weight: 650; text-decoration: none; font-size: 0.92rem;
         }
-        .download-btn { background: var(--cyan); color: #04151a; }
-        .report-btn { background: var(--inset); color: var(--cyan-soft); border: 1px solid var(--line-2); }
-        .download-btn:hover, .report-btn:hover { filter: brightness(1.1); }
+        .download-btn { background: var(--olive); color: #ffffff; }
+        .report-btn { background: #ffffff; color: var(--olive-soft); border: 1px solid var(--line-2); }
+        .download-btn:hover, .report-btn:hover { filter: brightness(1.06); }
         .heads-up {
-            margin-top: 24px; padding: 12px 16px; border-radius: 6px; font-size: 0.86rem; color: #fde68a;
-            background: rgba(251, 191, 36, 0.06); border: 1px solid rgba(251, 191, 36, 0.3);
+            margin-top: 24px; padding: 12px 16px; border-radius: 6px; font-size: 0.86rem; color: #6e4400;
+            background: rgba(255, 251, 235, 0.95); border: 1px solid #e6b84c;
         }
-        .heads-up strong { color: #fef3c7; }
+        .heads-up strong { color: #4a2d00; }
         .footer { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 24px; }
         @media (max-width: 760px) {
             body { padding: 0 12px 30px; }
@@ -265,6 +280,7 @@
         <span class="status-pill"><span class="dot"></span>scanner ready</span>
     </header>
     <div class="hero">
+        <span class="hero-tag">Defence-Grade OPSEC Visual Shield</span>
         <h1>What does your photo leak to AI &amp; OSINT?</h1>
         <p>Drop a photo and see the faces, numbers, plates and GPS data hiding in it, then remove them in about 10 seconds.</p>
     </div>
@@ -362,7 +378,7 @@
         <div class="slider-help">Drag left and right to compare. Left shows protected, right shows original.</div>
         <div class="metrics-card">
             <h3>what we did</h3>
-            <p>Protection type: <strong style="color: var(--cyan-soft);">{{ (shield_mode or 'global').capitalize() }} shield</strong></p>
+            <p>Protection type: <strong style="color: var(--olive-soft);">{{ (shield_mode or 'global').capitalize() }} shield</strong></p>
             <p>Photo quality score (PSNR): <strong style="color: var(--emerald);">{{ psnr_score }} dB</strong> (higher = looks closer to the original)</p>
             <p>{{ metrics_summary }}</p>
             <div class="check-first">
@@ -648,7 +664,7 @@
                 if (container && !container.querySelector('.img-load-note')) {
                     const note = document.createElement('div');
                     note.className = 'img-load-note';
-                    note.style.cssText = 'position:relative;padding:24px 16px;color:#cbd5e1;font-size:0.9rem;text-align:center;';
+                    note.style.cssText = 'position:relative;padding:24px 16px;color:#161d17;background:#ffffff;font-size:0.9rem;text-align:center;';
                     note.textContent = 'Preview image could not be loaded. Use "Download protected photo" below to view your image.';
                     container.prepend(note);
                 }

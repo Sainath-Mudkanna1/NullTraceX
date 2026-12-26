@@ -19,12 +19,12 @@ import cv2
 import numpy as np
 from PIL import Image, UnidentifiedImageError
 from shield_engine import (
+    FACE_CASCADE,
     apply_nulltracex_shield,
     apply_selected_sensors,
     scan_shield_sensors,
 )
 
-# Optional OCR for the safety re-check (needs `pip install pytesseract` AND the tesseract program)
 try:
     import pytesseract
     from pytesseract import Output as TesseractOutput
@@ -33,34 +33,26 @@ except ImportError:
     TesseractOutput = None
 
 app = Flask(__name__)
-
-DEFAULT_SECRET_KEY = "dev-only-change-in-production"
+DEV_FALLBACK_KEY = "nulltracex-dev-fallback-key"
 ON_RENDER = bool(os.environ.get("RENDER"))
-
 app.secret_key = (
     os.environ.get("SECRET_KEY")
     or os.environ.get("RENDER_SERVICE_ID")
-    or "nulltracex-dev-fallback-key"
+    or DEV_FALLBACK_KEY
 )
 app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
 app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
-if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
-    app.config.setdefault("SESSION_COOKIE_SECURE", True)
-else:
-    app.config.setdefault("SESSION_COOKIE_SECURE", False)
+app.config.setdefault("SESSION_COOKIE_SECURE", ON_RENDER or os.environ.get("TRUST_PROXY") == "1")
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
 
-if ON_RENDER and app.secret_key == DEFAULT_SECRET_KEY:
+if ON_RENDER and app.secret_key == DEV_FALLBACK_KEY:
     print("WARNING: SECRET_KEY is not set. Set a long random value in your Render environment.")
 
 SITE_URL = os.environ.get("SITE_URL", "https://www.nulltracex.cv").rstrip("/")
-
 if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
-# Cap Pillow pixel count to mitigate decompression bombs
 Image.MAX_IMAGE_PIXELS = 25_000_000
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 OUTPUT_FOLDER = os.path.join(BASE_DIR, "outputs")
@@ -78,30 +70,12 @@ MAX_SENSORS_ACCEPTED = 300
 SAFE_ASSET_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
 STATE_LOCK = threading.Lock()
 
-# Safety re-check & OCR precision settings
 SAFETY_RECHECK_ENABLED = os.environ.get("NULLTRACEX_SAFETY_RECHECK", "1") != "0"
 SAFETY_MAX_PASSES = int(os.environ.get("NULLTRACEX_RECHECK_PASSES", "1"))
 OCR_TIMEOUT_SECONDS = int(os.environ.get("NULLTRACEX_OCR_TIMEOUT", "15"))
 OCR_PSM_MODES = (11,)
 OCR_MIN_CONFIDENCE = 55
 DIGIT_HEAVY_MIN = 10
-
-try:
-    _cascade_dir = getattr(getattr(cv2, "data", None), "haarcascades", "")
-    _cascade_path = (
-        os.path.join(_cascade_dir, "haarcascade_frontalface_default.xml")
-        if _cascade_dir
-        else ""
-    )
-    FACE_CASCADE = (
-        cv2.CascadeClassifier(_cascade_path)
-        if hasattr(cv2, "CascadeClassifier")
-        and _cascade_path
-        and os.path.exists(_cascade_path)
-        else None
-    )
-except Exception:
-    FACE_CASCADE = None
 
 
 def _tesseract_ready():
@@ -121,7 +95,6 @@ if SAFETY_RECHECK_ENABLED and not TESSERACT_OK:
         "Install pytesseract and the tesseract program to turn it on."
     )
 
-# --- Lightweight In-Memory Rate Limiter (Session / Anonymous Keyed, No IP Storage) ---
 _RATE_BUCKETS = defaultdict(deque)
 
 
@@ -148,7 +121,6 @@ def _rate_limit_key(prefix):
     return f"{prefix}:anon"
 
 
-# --- CSRF Token Helper ---
 def get_csrf_token():
     token = session.get("_csrf_token")
     if not token:
@@ -198,9 +170,6 @@ def cleanup_directory(folder_path, ttl_seconds=FILE_TTL_SECONDS, max_files=MAX_F
                     pass
 
 
-# =====================================================================
-#  SENSITIVE TEXT RULES (high-precision PII & garbage filtering)
-# =====================================================================
 NOISE_TOKEN_RE = re.compile(r"^[^A-Za-z0-9]+$")
 PHONE_PATTERNS = [
     re.compile(r"(?<!\d)(?:\+?91[\s\-.]?)?0?[6-9]\d{4}[\s\-.]?\d{5}(?!\d)"),
@@ -215,7 +184,6 @@ EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\
 PAN_PATTERN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
 IFSC_PATTERN = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b")
 PLATE_PATTERN = re.compile(r"\b[A-Z]{2}[\s\-]?\d{1,2}[\s\-]?[A-Z]{1,3}[\s\-]?\d{4}\b")
-DATE_PATTERN = re.compile(r"\b\d{1,2}[/\-.]\d{1,2}[/\-.](?:19|20)?\d{2}\b")
 ID_CONTEXT_RE = re.compile(
     r"\b(uid|pan|passport|dl\s*no|licen[cs]e\s*no|voter\s*id|epic|a/c|acct|account\s*no|ifsc|policy\s*no|card\s*no)\b",
     re.I,
@@ -272,9 +240,6 @@ def classify_line(text, strict=False, allow_plate=True):
     return None
 
 
-# =====================================================================
-#  GEOMETRY HELPERS
-# =====================================================================
 def _overlap_ratio(a, b):
     ax0, ay0, ax1, ay1 = a[0], a[1], a[0] + a[2], a[1] + a[3]
     bx0, by0, bx1, by1 = b[0], b[1], b[0] + b[2], b[1] + b[3]
@@ -342,9 +307,6 @@ def group_words_into_lines(words):
     return lines
 
 
-# =====================================================================
-#  SCAN LIST IMPROVEMENTS
-# =====================================================================
 def sanitize_sensors(raw, max_items=MAX_SENSORS_ACCEPTED):
     clean = []
     if not isinstance(raw, list):
@@ -430,7 +392,7 @@ def _improve_sensors(sensors):
         pad = 2
         bbox = [max(0, x0 - pad), max(0, y0 - pad), (x1 - x0) + 2 * pad, (y1 - y0) + 2 * pad]
         text = ln["text"]
-        preview = text if len(text) <= 28 else text[:27] + "…"
+        preview = text if len(text) <= 28 else text[:27] + "..."
         item = {"id": f"line_{n}", "type": "text", "bbox": bbox}
         hit = classify_line(text, strict=False)
         if hit:
@@ -453,17 +415,12 @@ def improve_sensors(sensors):
         return sensors
 
 
-# =====================================================================
-#  SAFETY RE-CHECK
-# =====================================================================
 def ocr_words(img_bgr):
     if not TESSERACT_OK:
         return []
     h, w = img_bgr.shape[:2]
     longest = max(h, w)
-    factor = 1.0
-    if longest < 1400:
-        factor = min(1.8, 1400.0 / float(longest))
+    factor = min(1.8, 1400.0 / float(longest)) if longest < 1400 else 1.0
     gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
     if factor > 1.01:
         gray = cv2.resize(gray, None, fx=factor, fy=factor, interpolation=cv2.INTER_CUBIC)
@@ -589,9 +546,7 @@ def detect_image_sensors(image_path):
     fallback_sensors = []
     idx = 1
     if FACE_CASCADE is not None and not FACE_CASCADE.empty():
-        faces = FACE_CASCADE.detectMultiScale(
-            gray, scaleFactor=1.1, minNeighbors=3, minSize=(24, 24)
-        )
+        faces = FACE_CASCADE.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=3, minSize=(24, 24))
         for (x, y, fw, fh) in faces:
             fallback_sensors.append({
                 "id": f"sensor_{idx}",
@@ -734,14 +689,15 @@ def shield():
     if not file or not file.filename:
         flash("Please select one image.")
         return redirect(url_for("index"))
+
     shield_mode = request.form.get("shield_mode", "global")
     if shield_mode not in {"global", "targeted"}:
         shield_mode = "global"
     try:
-        noise_scale = float(request.form.get("noise_scale", 0.8))
-        noise_scale = max(0.1, min(3.0, noise_scale))
+        noise_scale = max(0.1, min(3.0, float(request.form.get("noise_scale", 0.8))))
     except ValueError:
         noise_scale = 0.8
+
     ocr_redaction = "ocr_redaction" in request.form
     plate_privacy = "plate_privacy" in request.form
     selected_sensors = []
@@ -754,16 +710,19 @@ def shield():
                 selected_sensors = [s for s in cleaned if s.get("selected", True)]
         except json.JSONDecodeError:
             selected_sensors = []
+
     file_ext = os.path.splitext(file.filename)[1].lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         flash("Unsupported image format. Please upload JPG, JPEG, PNG, or WEBP.")
         return redirect(url_for("index"))
+
     unique_id = uuid.uuid4().hex[:16]
     input_filename = f"orig_{unique_id}{file_ext}"
     output_filename = f"shielded_{unique_id}.jpg"
     input_path = os.path.join(app.config["UPLOAD_FOLDER"], input_filename)
     output_path = os.path.join(app.config["OUTPUT_FOLDER"], output_filename)
     file.save(input_path)
+
     try:
         with Image.open(input_path) as check_img:
             check_img.verify()
@@ -825,7 +784,7 @@ Note: Automatic scans can miss things. Please check your photo before you share 
 """
     response = make_response(report_content)
     response.headers["Content-Disposition"] = f"attachment; filename=NullTraceX_Report_{filename}.txt"
-    response.headers["Content-Type"] = "text/plain"
+    response.headers["Content-Type"] = "text/plain; charset=utf-8"
     return response
 
 

@@ -58,7 +58,6 @@ PLATE_CASCADE = _load_cascade("haarcascade_russian_plate_number.xml")
 
 
 def get_process_rss_mb():
-    """Returns current Linux process RSS in MB, or 0.0 when unavailable."""
     try:
         with open("/proc/self/status", "r", encoding="utf-8") as status_file:
             for line in status_file:
@@ -70,12 +69,10 @@ def get_process_rss_mb():
 
 
 def calculate_psnr(original_array, shielded_array):
-    """Calculates Peak Signal-to-Noise Ratio (PSNR) between original and shielded images."""
     mse = np.mean((original_array.astype(np.float32) - shielded_array.astype(np.float32)) ** 2)
     if mse == 0:
         return 100.0
-    max_pixel = 255.0
-    psnr = 20 * np.log10(max_pixel / np.sqrt(mse))
+    psnr = 20 * np.log10(255.0 / np.sqrt(mse))
     return round(float(psnr), 2)
 
 
@@ -88,7 +85,6 @@ def _clamp_box(x, y, w_box, h_box, img_w, img_h):
 
 
 def _pixelate_region(arr, x, y, w_box, h_box, block_divisor=9):
-    """Applies heavy block pixelation to a padded bounding box inside arr."""
     h, w, _ = arr.shape
     x1, y1, x2, y2 = _clamp_box(x, y, w_box, h_box, w, h)
     if x2 <= x1 or y2 <= y1:
@@ -106,20 +102,16 @@ def _pixelate_region(arr, x, y, w_box, h_box, block_divisor=9):
 
 
 def _blur_region(arr, x, y, w_box, h_box, ksize=35):
-    """Applies Gaussian blur inside a bounding box inside arr."""
     h, w, _ = arr.shape
     x1, y1, x2, y2 = _clamp_box(x, y, w_box, h_box, w, h)
     if x2 <= x1 or y2 <= y1:
         return False
     k = max(3, int(ksize) | 1)
-    roi = arr[y1:y2, x1:x2]
-    arr[y1:y2, x1:x2] = cv2.GaussianBlur(roi, (k, k), 0)
-    del roi
+    arr[y1:y2, x1:x2] = cv2.GaussianBlur(arr[y1:y2, x1:x2], (k, k), 0)
     return True
 
 
 def _apply_frequency_perturbation(arr, x, y, w_box, h_box, scale_factor=1.0):
-    """Applies high-frequency checkerboard/gradient micro-perturbation inside a target box."""
     h, w, c = arr.shape
     x1, y1, x2, y2 = _clamp_box(x, y, w_box, h_box, w, h)
     if x2 <= x1 or y2 <= y1:
@@ -177,7 +169,6 @@ def _prepare_ocr_view(gray, img_w, img_h):
 
 
 def _mask_license_plates(arr):
-    """Detects candidate license plates and pixelates them. Returns (masked_count, status_note)."""
     if PLATE_CASCADE is None:
         return 0, "Plate Shield: cascade unavailable (0 masked)"
     img_h, img_w, _ = arr.shape
@@ -199,7 +190,6 @@ def _mask_license_plates(arr):
 
 
 def _redact_sensitive_text(arr):
-    """Runs OCR if available and within RSS budget, filters sensitive tokens, and masks boxes."""
     if not HAS_TESSERACT:
         return 0, "OCR Redaction: pytesseract not installed (0 auto-redacted)"
     rss_now = get_process_rss_mb()
@@ -220,9 +210,7 @@ def _redact_sensitive_text(arr):
         inv_x = orig_w / float(work_w)
         inv_y = orig_h / float(work_h)
         masked_count = 0
-        n_boxes = len(data.get("text", []))
-        for i in range(n_boxes):
-            token = data["text"][i]
+        for i, token in enumerate(data.get("text", [])):
             try:
                 conf = float(data["conf"][i])
             except (TypeError, ValueError, KeyError):
@@ -247,7 +235,6 @@ def _redact_sensitive_text(arr):
 
 
 def scan_shield_sensors(image_path):
-    """Scans a single image across faces, license plates, and high-confidence text/PII regions."""
     sensors = []
     idx = 1
     try:
@@ -261,11 +248,8 @@ def scan_shield_sensors(image_path):
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
 
-    # 1. Face sensor scan
     if FACE_CASCADE is not None:
-        faces = FACE_CASCADE.detectMultiScale(
-            gray, scaleFactor=1.12, minNeighbors=4, minSize=(28, 28)
-        )
+        faces = FACE_CASCADE.detectMultiScale(gray, scaleFactor=1.12, minNeighbors=4, minSize=(28, 28))
         for (x, y, fw, fh) in faces:
             sensors.append({
                 "id": f"sensor_{idx}",
@@ -278,11 +262,8 @@ def scan_shield_sensors(image_path):
             })
             idx += 1
 
-    # 2. License plate sensor scan
     if PLATE_CASCADE is not None:
-        plates = PLATE_CASCADE.detectMultiScale(
-            gray, scaleFactor=1.12, minNeighbors=5, minSize=(48, 16)
-        )
+        plates = PLATE_CASCADE.detectMultiScale(gray, scaleFactor=1.12, minNeighbors=5, minSize=(48, 16))
         for (x, y, pw, ph) in plates:
             if pw > img_w * 0.65 or ph > img_h * 0.35:
                 continue
@@ -300,7 +281,6 @@ def scan_shield_sensors(image_path):
             })
             idx += 1
 
-    # 3. High-precision OCR token scan
     ocr_tokens_found = 0
     rss_now = get_process_rss_mb()
     if HAS_TESSERACT and rss_now <= RSS_SOFT_LIMIT_MB:
@@ -348,7 +328,6 @@ def scan_shield_sensors(image_path):
             if ocr_view is not None:
                 del ocr_view
 
-    # 4. Fallback contour scan only when OCR found nothing and no faces/plates were found
     if ocr_tokens_found == 0 and not sensors:
         thresh = cv2.adaptiveThreshold(
             gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 17, 10
@@ -386,7 +365,6 @@ def scan_shield_sensors(image_path):
 
 
 def apply_selected_sensors(arr, selected_sensors, noise_scale_factor=1.0):
-    """Applies user-selected sensor masks ('shield', 'pixelate', or 'blur') onto arr."""
     if not selected_sensors:
         return 0
     applied = 0
@@ -418,7 +396,6 @@ def apply_nulltracex_shield(
     plate_privacy=False,
     selected_sensors=None,
 ):
-    """NullTraceX Dual-Engine Processing Suite tuned for constrained 512MB RAM hosts."""
     with Image.open(image_path) as opened_img:
         raw_img = ImageOps.exif_transpose(opened_img).convert("RGB")
     raw_img.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
