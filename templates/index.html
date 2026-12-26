@@ -174,6 +174,23 @@
         .sensor-groups { display: flex; flex-direction: column; gap: 8px; }
         .empty-note { color: var(--muted); font-size: 0.88rem; }
         .sensor-group-card { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+        .sensor-group-card[data-group="plate"] {
+            border-color: rgba(154, 91, 0, 0.45);
+            background: #fcfaf5;
+        }
+        .sensor-group-card[data-group="manual"] {
+            border-color: rgba(47, 79, 54, 0.45);
+            background: #f5f9f4;
+        }
+        .mode-pill {
+            font-family: var(--mono);
+            font-size: 0.68rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--panel-2);
+            color: var(--olive-soft);
+            border: 1px solid var(--line);
+        }
         .sensor-group-head {
             display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px;
         }
@@ -221,11 +238,12 @@
         .src-chip { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); background: #ffffff; border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 9px; word-break: break-all; }
         .slider-container {
             position: relative; width: 100%; overflow: hidden; border-radius: 8px;
-            border: 1px solid var(--line-2); background: #141915; user-select: none; -webkit-user-select: none;
+            border: 1.5px solid var(--line-2); background: #141915; user-select: none; -webkit-user-select: none;
+            box-shadow: 0 8px 24px rgba(21, 28, 22, 0.08);
         }
-        .slider-container #beforeImg { width: 100%; height: auto; display: block; }
+        .slider-container #beforeImg { width: 100%; height: auto; display: block; filter: contrast(1.04) saturate(1.03); }
         .slider-after { position: absolute; top: 0; left: 0; width: 50%; height: 100%; overflow: hidden; pointer-events: none; }
-        .slider-after #afterImg { position: absolute; top: 0; left: 0; height: 100%; width: 100%; object-fit: cover; max-width: none; display: block; }
+        .slider-after #afterImg { position: absolute; top: 0; left: 0; height: 100%; width: 100%; object-fit: cover; max-width: none; display: block; filter: contrast(1.04) saturate(1.03); }
         .slider-divider {
             position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--olive-bright);
             transform: translateX(-50%); box-shadow: 0 0 8px rgba(0,0,0,.45); pointer-events: none; z-index: 2;
@@ -243,6 +261,14 @@
         .hud-pill span { padding: 3px 10px; }
         .hud-pill .seg-after { color: var(--emerald); border-right: 1px solid var(--line-2); }
         .hud-pill .seg-before { color: var(--amber); }
+        .side-tag {
+            position: absolute; bottom: 10px; z-index: 4; pointer-events: none;
+            font-family: var(--mono); font-size: 0.7rem; font-weight: 700;
+            padding: 3px 8px; border-radius: 4px; letter-spacing: 0.04em;
+            border: 1px solid rgba(255, 255, 255, 0.35); backdrop-filter: blur(4px);
+        }
+        .side-tag.tag-after { left: 10px; background: rgba(25, 107, 69, 0.9); color: #fff; }
+        .side-tag.tag-before { right: 10px; background: rgba(21, 28, 22, 0.78); color: #f6f8f5; }
         .slider-range {
             position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
             opacity: 0; cursor: ew-resize; z-index: 3; touch-action: pan-y;
@@ -396,6 +422,8 @@
             </div>
             <div class="slider-divider" id="sliderDivider"></div>
             <div class="hud-pill" aria-hidden="true"><span class="seg-after">AFTER</span><span class="seg-before">BEFORE</span></div>
+            <div class="side-tag tag-after" aria-hidden="true">AFTER (PROTECTED)</div>
+            <div class="side-tag tag-before" aria-hidden="true">BEFORE (ORIGINAL)</div>
             <input type="range" min="0" max="100" value="50" class="slider-range" id="sliderRange"
                    aria-label="Drag to compare protected and original photo" oninput="adjustSlider(this.value)">
         </div>
@@ -537,6 +565,11 @@
                '<option value="pixelate"' + (modeVal === 'pixelate' ? ' selected' : '') + '>Pixelate</option>' +
                '<option value="blur"' + (modeVal === 'blur' ? ' selected' : '') + '>Blur</option>';
     }
+    function modeLabel(modeVal) {
+        if (modeVal === 'pixelate') return 'Pixelate';
+        if (modeVal === 'blur') return 'Blur';
+        return 'AI shield';
+    }
     function renderSensorChecklist(sensors) {
         const listEl = document.getElementById('sensorList');
         const toolbar = document.getElementById('sensorToolbar');
@@ -556,25 +589,29 @@
             const group = groups[key];
             const items = group.items;
             const firstMode = items[0].s.mask_mode || 'pixelate';
+            const defaultMode = (key === 'plate' || key === 'manual') ? 'pixelate' : firstMode;
             const card = document.createElement('div');
             card.className = 'sensor-group-card';
+            card.dataset.group = key;
             let subHtml = '';
             items.forEach(function (it) {
                 const checkedAttr = it.s.selected !== false ? 'checked' : '';
                 const label = it.s.label || (group.title + ' #' + (it.idx + 1));
+                const bboxText = Array.isArray(it.s.bbox) ? ' [' + it.s.bbox.join(',') + ']' : '';
                 subHtml += '<div class="sensor-subrow" data-index="' + it.idx + '">' +
                     '<label><input type="checkbox" class="sub-sensor-check" ' + checkedAttr + '>' +
-                    '<span>' + escapeHtml(label) + '</span></label></div>';
+                    '<span>' + escapeHtml(label + bboxText) + '</span></label></div>';
             });
             card.innerHTML =
                 '<div class="sensor-group-head">' +
                     '<label class="group-toggle">' +
                         '<input type="checkbox" class="group-check" aria-label="Select all ' + escapeHtml(group.title) + '">' +
                         '<span>' + escapeHtml(group.title) + ' (' + items.length + ')</span>' +
+                        '<span class="mode-pill">' + escapeHtml(modeLabel(defaultMode)) + '</span>' +
                     '</label>' +
                     '<div class="group-actions">' +
                         '<select class="sensor-mode-select group-mode" aria-label="Method for ' + escapeHtml(group.title) + '">' +
-                            modeOptions(firstMode) +
+                            modeOptions(defaultMode) +
                         '</select>' +
                         '<button type="button" class="detail-btn">Items</button>' +
                     '</div>' +
@@ -585,12 +622,17 @@
             const subChecks = card.querySelectorAll('.sub-sensor-check');
             const detailBtn = card.querySelector('.detail-btn');
             const sublist = card.querySelector('.sensor-sublist');
+            const modeSelect = card.querySelector('.group-mode');
+            const modePill = card.querySelector('.mode-pill');
             groupCheck.addEventListener('change', function (e) {
                 groupCheck.indeterminate = false;
                 subChecks.forEach(function (c) { c.checked = e.target.checked; });
                 updateSensorCount();
             });
             subChecks.forEach(function (c) { c.addEventListener('change', updateSensorCount); });
+            modeSelect.addEventListener('change', function () {
+                if (modePill) modePill.textContent = modeLabel(modeSelect.value);
+            });
             detailBtn.addEventListener('click', function () {
                 const isOpen = sublist.classList.toggle('open');
                 detailBtn.textContent = isOpen ? 'Hide' : 'Items';
