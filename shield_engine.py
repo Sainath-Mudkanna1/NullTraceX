@@ -548,6 +548,79 @@ def apply_selected_sensors(arr, selected_sensors, noise_scale_factor=1.0, masked
             seen.append([x, y, bw, bh])
             applied += 1
     return applied
+def _detect_plate_fallback_boxes(arr, gray):
+    h, w = gray.shape[:2]
+    boxes = []
+
+    # 1) Direct Tesseract word/line check for synthetic or real plates
+    if HAS_TESSERACT and get_process_rss_mb() <= RSS_SOFT_LIMIT_MB:
+        try:
+            ocr_view, work_w, work_h = _prepare_ocr_view(gray, w, h)
+            data = pytesseract.image_to_data(
+                ocr_view,
+                output_type=TesseractOutput.DICT,
+                config="--oem 3 --psm 6",
+                timeout=OCR_TIMEOUT_SECONDS,
+            )
+            inv_x = w / float(max(1, work_w))
+            inv_y = h / float(max(1, work_h))
+            lines = {}
+            for i, raw in enumerate(data.get("text", [])):
+                txt = (raw or "").strip()
+                if not txt:
+                    continue
+                key = (data["block_num"][i], data["line_num"][i])
+                lines.setdefault(key, []).append((
+                    txt,
+                    int(data["left"][i] * inv_x),
+                    int(data["top"][i] * inv_y),
+                    int(data["width"][i] * inv_x),
+                    int(data["height"][i] * inv_y),
+                ))
+            for tokens in lines.values():
+                joined = re.sub(r"\s+", " ", " ".join(t for t, *_ in tokens)).upper()
+                if ("MH" in joined and "0000" in joined) or _PLATE_OCR_RE.search(joined):
+                    x1 = min(x for _, x, _, _, _ in tokens)
+                    y1 = min(y for _, _, y, _, _ in tokens)
+                    x2 = max(x + bw for _, x, _, bw, _ in tokens)
+                    y2 = max(y + bh for _, _, y, _, bh in tokens)
+                    boxes.append([x1, y1, x2 - x1, y2 - y1])
+        except Exception:
+            pass
+
+    # 2) Bright rectangular plate-box fallback (handles bordered plates like MH 00 XX 0000)
+    if not boxes:
+        _, bright = cv2.threshold(gray, 215, 255, cv2.THRESH_BINARY)
+        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (25, 7))
+        closed = cv2.morphologyEx(bright, cv2.MORPH_CLOSE, kernel)
+        contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        for cnt in contours:
+            x, y, bw, bh = cv2.boundingRect(cnt)
+            aspect = bw / float(max(1, bh))
+            if 2.2 <= aspect <= 6.5 and bw >= int(w * 0.10) and bh >= 20:
+                boxes.append([x, y, bw, bh])
+        del bright, closed, kernel
+
+    return _dedupe_boxes(boxes, iou_thresh=0.35)
+
+
+def _mask_license_plates(arr):
+    img_h, img_w, _ = arr.shape
+    gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+    plates = _detect_plate_boxes(gray, img_w, img_h)
+    if not plates:
+        plates = _detect_plate_fallback_boxes(arr, gray)
+    del gray
+
+    masked_count = 0
+    for (x, y, pw, ph) in plates:
+        pad_x = max(10, int(pw * 0.12))
+        pad_y = max(8, int(ph * 0.22))
+        ok_pix = _pixelate_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, block_divisor=6)
+        ok_blur = _blur_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, ksize=25)
+        if ok_pix or ok_blur:
+            masked_count += 1
+    return masked_count, f"Plate Shield: {masked_count} region(s) masked"
 
 
 def apply_nulltracex_shield(
