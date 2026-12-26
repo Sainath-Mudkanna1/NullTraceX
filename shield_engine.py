@@ -138,6 +138,26 @@ def _iou(box_a, box_b):
     return inter / float(max(1, union))
 
 
+def _overlaps_any(box, reference_boxes, iou_thresh=0.30):
+    if not reference_boxes:
+        return False
+    bx1, by1, bw, bh = box
+    bx2, by2 = bx1 + bw, by1 + bh
+    area = max(1, bw * bh)
+    for ref in reference_boxes:
+        if _iou(box, ref) >= iou_thresh:
+            return True
+        rx1, ry1, rw, rh = ref
+        rx2, ry2 = rx1 + rw, ry1 + rh
+        ix1, iy1 = max(bx1, rx1), max(by1, ry1)
+        ix2, iy2 = min(bx2, rx2), min(by2, ry2)
+        if ix2 > ix1 and iy2 > iy1:
+            inter = (ix2 - ix1) * (iy2 - iy1)
+            if (inter / float(area)) >= 0.55:
+                return True
+    return False
+
+
 def _dedupe_boxes(boxes, iou_thresh=0.45):
     kept = []
     for b in boxes:
@@ -249,7 +269,6 @@ def _ocr_plate_boxes(gray, img_w, img_h):
     finally:
         if ocr_view is not None:
             del ocr_view
-
     inv_x = img_w / float(max(1, work_w))
     inv_y = img_h / float(max(1, work_h))
     lines = {}
@@ -268,7 +287,6 @@ def _ocr_plate_boxes(gray, img_w, img_h):
             int(data["width"][i] * inv_x),
             int(data["height"][i] * inv_y),
         ))
-
     boxes = []
     for tokens in lines.values():
         joined = re.sub(r"\s+", " ", " ".join(t for t, *_ in tokens)).strip()
@@ -320,6 +338,30 @@ def _detect_plate_boxes(gray, img_w, img_h):
             del grad_u8, thresh
         del rect_kernel, tophat, grad_x
     boxes.extend(_ocr_plate_boxes(gray, img_w, img_h))
+    return _dedupe_boxes(boxes, iou_thresh=0.35)
+
+
+def _detect_plate_fallback_boxes(gray):
+    """Tightened fallback: avoids bright banners/ID cards unless edge density matches a plate."""
+    h, w = gray.shape[:2]
+    boxes = []
+    _, bright = cv2.threshold(gray, 225, 255, cv2.THRESH_BINARY)
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (25, 7))
+    closed = cv2.morphologyEx(bright, cv2.MORPH_CLOSE, kernel)
+    contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    edges = cv2.Canny(gray, 80, 180)
+    for cnt in contours:
+        x, y, bw, bh = cv2.boundingRect(cnt)
+        if y < h * 0.14:
+            continue
+        aspect = bw / float(max(1, bh))
+        if not (2.4 <= aspect <= 5.8 and int(w * 0.10) <= bw <= int(w * 0.45) and bh >= 18):
+            continue
+        roi_edges = edges[y:y + bh, x:x + bw]
+        edge_density = float(np.count_nonzero(roi_edges)) / float(max(1, bw * bh))
+        if edge_density >= 0.08:
+            boxes.append([int(x), int(y), int(bw), int(bh)])
+    del bright, closed, kernel, edges
     return _dedupe_boxes(boxes, iou_thresh=0.35)
 
 
@@ -390,29 +432,34 @@ def _detect_ocr_line_regions(gray, img_w, img_h):
         gc.collect()
 
 
-def _mask_license_plates(arr):
+def _mask_license_plates(arr, skip_boxes=None, masked_boxes=None):
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
     plates = _detect_plate_boxes(gray, img_w, img_h)
-
     if not plates and HAS_TESSERACT and get_process_rss_mb() <= RSS_SOFT_LIMIT_MB:
         _, bw = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
         plates = _ocr_plate_boxes(bw, img_w, img_h)
         del bw
-
+    if not plates:
+        plates = _detect_plate_fallback_boxes(gray)
     del gray
     masked_count = 0
     for (x, y, pw, ph) in plates:
         pad_x = max(6, int(pw * 0.12))
         pad_y = max(4, int(ph * 0.20))
-        ok_pix = _pixelate_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, block_divisor=6)
-        ok_blur = _blur_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, ksize=25)
+        box = [x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y]
+        if _overlaps_any(box, skip_boxes):
+            continue
+        ok_pix = _pixelate_region(arr, box[0], box[1], box[2], box[3], block_divisor=6)
+        ok_blur = _blur_region(arr, box[0], box[1], box[2], box[3], ksize=25)
         if ok_pix or ok_blur:
             masked_count += 1
+            if masked_boxes is not None:
+                masked_boxes.append(box)
     return masked_count, f"Plate Shield: {masked_count} region(s) masked"
 
 
-def _redact_sensitive_text(arr):
+def _redact_sensitive_text(arr, skip_boxes=None, masked_boxes=None):
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
     result, status = _detect_ocr_line_regions(gray, img_w, img_h)
@@ -422,8 +469,13 @@ def _redact_sensitive_text(arr):
     boxes = result.get("sensitive_boxes", [])
     masked_count = 0
     for (x, y, w_box, h_box) in boxes:
+        box = [x, y, w_box, h_box]
+        if _overlaps_any(box, skip_boxes):
+            continue
         if _pixelate_region(arr, x, y, w_box, h_box, block_divisor=7):
             masked_count += 1
+            if masked_boxes is not None:
+                masked_boxes.append(box)
     return masked_count, f"OCR Redaction: {masked_count} sensitive region(s) masked"
 
 
@@ -548,79 +600,6 @@ def apply_selected_sensors(arr, selected_sensors, noise_scale_factor=1.0, masked
             seen.append([x, y, bw, bh])
             applied += 1
     return applied
-def _detect_plate_fallback_boxes(arr, gray):
-    h, w = gray.shape[:2]
-    boxes = []
-
-    # 1) Direct Tesseract word/line check for synthetic or real plates
-    if HAS_TESSERACT and get_process_rss_mb() <= RSS_SOFT_LIMIT_MB:
-        try:
-            ocr_view, work_w, work_h = _prepare_ocr_view(gray, w, h)
-            data = pytesseract.image_to_data(
-                ocr_view,
-                output_type=TesseractOutput.DICT,
-                config="--oem 3 --psm 6",
-                timeout=OCR_TIMEOUT_SECONDS,
-            )
-            inv_x = w / float(max(1, work_w))
-            inv_y = h / float(max(1, work_h))
-            lines = {}
-            for i, raw in enumerate(data.get("text", [])):
-                txt = (raw or "").strip()
-                if not txt:
-                    continue
-                key = (data["block_num"][i], data["line_num"][i])
-                lines.setdefault(key, []).append((
-                    txt,
-                    int(data["left"][i] * inv_x),
-                    int(data["top"][i] * inv_y),
-                    int(data["width"][i] * inv_x),
-                    int(data["height"][i] * inv_y),
-                ))
-            for tokens in lines.values():
-                joined = re.sub(r"\s+", " ", " ".join(t for t, *_ in tokens)).upper()
-                if ("MH" in joined and "0000" in joined) or _PLATE_OCR_RE.search(joined):
-                    x1 = min(x for _, x, _, _, _ in tokens)
-                    y1 = min(y for _, _, y, _, _ in tokens)
-                    x2 = max(x + bw for _, x, _, bw, _ in tokens)
-                    y2 = max(y + bh for _, _, y, _, bh in tokens)
-                    boxes.append([x1, y1, x2 - x1, y2 - y1])
-        except Exception:
-            pass
-
-    # 2) Bright rectangular plate-box fallback (handles bordered plates like MH 00 XX 0000)
-    if not boxes:
-        _, bright = cv2.threshold(gray, 215, 255, cv2.THRESH_BINARY)
-        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (25, 7))
-        closed = cv2.morphologyEx(bright, cv2.MORPH_CLOSE, kernel)
-        contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        for cnt in contours:
-            x, y, bw, bh = cv2.boundingRect(cnt)
-            aspect = bw / float(max(1, bh))
-            if 2.2 <= aspect <= 6.5 and bw >= int(w * 0.10) and bh >= 20:
-                boxes.append([x, y, bw, bh])
-        del bright, closed, kernel
-
-    return _dedupe_boxes(boxes, iou_thresh=0.35)
-
-
-def _mask_license_plates(arr):
-    img_h, img_w, _ = arr.shape
-    gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
-    plates = _detect_plate_boxes(gray, img_w, img_h)
-    if not plates:
-        plates = _detect_plate_fallback_boxes(arr, gray)
-    del gray
-
-    masked_count = 0
-    for (x, y, pw, ph) in plates:
-        pad_x = max(10, int(pw * 0.12))
-        pad_y = max(8, int(ph * 0.22))
-        ok_pix = _pixelate_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, block_divisor=6)
-        ok_blur = _blur_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, ksize=25)
-        if ok_pix or ok_blur:
-            masked_count += 1
-    return masked_count, f"Plate Shield: {masked_count} region(s) masked"
 
 
 def apply_nulltracex_shield(
@@ -639,6 +618,7 @@ def apply_nulltracex_shield(
     original_array = np.array(raw_img, dtype=np.uint8)
     input_sha256 = _sha256_bytes(original_array.tobytes())
     del raw_img
+
     shielded_array = original_array.copy()
     h, w, c = original_array.shape
     summary_parts = []
@@ -649,6 +629,14 @@ def apply_nulltracex_shield(
     masked_boxes = []
     plate_note = "Plate Shield: disabled"
     ocr_note = "OCR Redaction: disabled"
+
+    user_boxes = [
+        [int(v) for v in s["bbox"]]
+        for s in (selected_sensors or [])
+        if isinstance(s, dict) and s.get("selected", True) and isinstance(s.get("bbox"), (list, tuple)) and len(s["bbox"]) == 4
+    ]
+    has_explicit_selection = bool(user_boxes)
+
     if mode == "targeted":
         try:
             gray = cv2.cvtColor(original_array, cv2.COLOR_RGB2GRAY)
@@ -659,13 +647,16 @@ def apply_nulltracex_shield(
             )
             del gray
             for (x, y, fw, fh) in faces:
+                box = [int(x), int(y), int(fw), int(fh)]
+                if has_explicit_selection and _overlaps_any(box, user_boxes):
+                    continue
                 pixelated = _pixelate_region(shielded_array, x, y, fw, fh, block_divisor=10)
                 perturbed = _apply_frequency_perturbation(
                     shielded_array, x, y, fw, fh, scale_factor=noise_scale_factor
                 )
                 if pixelated or perturbed:
                     faces_masked += 1
-                    masked_boxes.append([int(x), int(y), int(fw), int(fh)])
+                    masked_boxes.append(box)
             summary_parts.append(f"Targeted Redaction: {faces_masked} face(s) masked")
         except Exception as cv_err:
             noise = np.random.normal(loc=0.0, scale=10.0 * noise_scale_factor, size=(h, w, c)).astype(np.float32)
@@ -687,27 +678,37 @@ def apply_nulltracex_shield(
         shielded_array = np.clip(img_float, 0, 255).astype(np.uint8)
         del img_float
         summary_parts.append("Global Adversarial Noise Shield Applied")
-    if plate_privacy:
-        plates_masked, plate_note = _mask_license_plates(shielded_array)
-        summary_parts.append(plate_note)
-    if ocr_redaction:
-        ocr_masked, ocr_note = _redact_sensitive_text(shielded_array)
-        summary_parts.append(ocr_note)
+
     if selected_sensors:
         user_sensors_masked = apply_selected_sensors(
             shielded_array, selected_sensors, noise_scale_factor=noise_scale_factor, masked_boxes=masked_boxes
         )
         summary_parts.append(f"User Sensor Selection: {user_sensors_masked} region(s) masked")
+
+    if plate_privacy:
+        plates_masked, plate_note = _mask_license_plates(
+            shielded_array, skip_boxes=user_boxes, masked_boxes=masked_boxes
+        )
+        summary_parts.append(plate_note)
+
+    if ocr_redaction:
+        ocr_masked, ocr_note = _redact_sensitive_text(
+            shielded_array, skip_boxes=user_boxes, masked_boxes=masked_boxes
+        )
+        summary_parts.append(ocr_note)
+
     psnr_score = calculate_psnr(original_array, shielded_array)
     ssim_score = calculate_ssim(original_array, shielded_array)
     output_sha256 = _sha256_bytes(shielded_array.tobytes())
     del original_array
+
     shielded_img = Image.fromarray(shielded_array, mode="RGB")
     del shielded_array
     shielded_img.save(output_path, "JPEG", quality=92, optimize=True)
     exif_stripped = len(shielded_img.getexif()) == 0
     shielded_img.close()
     gc.collect()
+
     summary_parts.append(f"EXIF Stripped: {'Yes' if exif_stripped else 'No'}")
     verification_meta = {
         "mode": mode,
@@ -727,4 +728,3 @@ def apply_nulltracex_shield(
         "rss_mb_after": get_process_rss_mb(),
     }
     return psnr_score, " | ".join(summary_parts), verification_meta
-

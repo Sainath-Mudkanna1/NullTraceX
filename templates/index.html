@@ -160,6 +160,16 @@
         }
         .mini-btn:hover { border-color: var(--olive); background: #e3eae0; }
         .sensor-toolbar .sensor-count { margin-left: auto; }
+        .canvas-drawer {
+            margin-bottom: 10px; border: 1px solid var(--line); border-radius: 6px;
+            background: #141915; overflow: hidden;
+        }
+        .canvas-drawer-bar {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 6px 10px; background: var(--inset); border-bottom: 1px solid var(--line);
+            font-family: var(--mono); font-size: 0.74rem; color: var(--muted);
+        }
+        #overlayCanvas { display: block; width: 100%; height: auto; cursor: crosshair; }
         .manual-box-panel {
             background: var(--inset); border: 1px solid var(--line); border-radius: 6px;
             padding: 10px 12px; margin-bottom: 10px;
@@ -174,22 +184,11 @@
         .sensor-groups { display: flex; flex-direction: column; gap: 8px; }
         .empty-note { color: var(--muted); font-size: 0.88rem; }
         .sensor-group-card { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-        .sensor-group-card[data-group="plate"] {
-            border-color: rgba(154, 91, 0, 0.45);
-            background: #fcfaf5;
-        }
-        .sensor-group-card[data-group="manual"] {
-            border-color: rgba(47, 79, 54, 0.45);
-            background: #f5f9f4;
-        }
+        .sensor-group-card[data-group="plate"] { border-color: rgba(154, 91, 0, 0.45); background: #fcfaf5; }
+        .sensor-group-card[data-group="manual"] { border-color: rgba(47, 79, 54, 0.45); background: #f5f9f4; }
         .mode-pill {
-            font-family: var(--mono);
-            font-size: 0.68rem;
-            padding: 2px 6px;
-            border-radius: 4px;
-            background: var(--panel-2);
-            color: var(--olive-soft);
-            border: 1px solid var(--line);
+            font-family: var(--mono); font-size: 0.68rem; padding: 2px 6px; border-radius: 4px;
+            background: var(--panel-2); color: var(--olive-soft); border: 1px solid var(--line);
         }
         .sensor-group-head {
             display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px;
@@ -335,6 +334,8 @@
         <form id="shieldForm" action="/shield" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" id="selectedSensorsInput" name="selected_sensors" value="[]">
+            <input type="hidden" id="imgWidthInput" name="img_width" value="">
+            <input type="hidden" id="imgHeightInput" name="img_height" value="">
             <label for="file-upload" class="dropzone" id="dropzone">
                 <div class="dz-icon" aria-hidden="true">^</div>
                 <div class="dz-title">Drop a photo here or click to choose</div>
@@ -362,7 +363,15 @@
                         <div id="sensorToolbar" class="sensor-toolbar" hidden>
                             <button type="button" class="mini-btn" onclick="setAllSensors(true)">Select all</button>
                             <button type="button" class="mini-btn" onclick="setAllSensors(false)">Select none</button>
+                            <button type="button" class="mini-btn" id="toggleOverlayBtn" onclick="toggleOverlayDrawer()">Overlay</button>
                             <span id="sensorCount" class="sensor-count" aria-live="polite"></span>
+                        </div>
+                        <div id="canvasDrawer" class="canvas-drawer" hidden>
+                            <div class="canvas-drawer-bar">
+                                <span id="canvasDimsLabel">Drag to add a box</span>
+                                <button type="button" class="mini-btn" onclick="toggleOverlayDrawer(false)">Hide</button>
+                            </div>
+                            <canvas id="overlayCanvas"></canvas>
                         </div>
                         <div class="manual-box-panel">
                             <span class="group-title" style="margin-bottom:4px;">Manual box fallback (for missed IDs or plates)</span>
@@ -395,6 +404,7 @@
                                 <div class="checkbox-group">
                                     <label><input type="checkbox" name="ocr_redaction" {% if ocr_redaction is not defined or ocr_redaction %}checked{% endif %}> Hide text and ID details (phone numbers, ID numbers)</label>
                                     <label><input type="checkbox" name="plate_privacy" {% if plate_privacy is not defined or plate_privacy %}checked{% endif %}> Hide car number plates</label>
+                                    <label><input type="checkbox" name="force_recheck" id="forceRecheck"> Run extra safety re-check on export</label>
                                 </div>
                             </div>
                             <div class="controls-group">
@@ -463,6 +473,13 @@
     } catch (e) {
         scannedSensorsData = [];
     }
+    let loadedPreviewImg = null;
+    let overlayScale = 1;
+    let dragStart = null;
+    let dragCurrent = null;
+    let isDraggingBox = false;
+    let knownDims = { w: 0, h: 0 };
+
     const EMPTY_HTML = '<div class="empty-note">Choose a photo and press <strong>Quick scan</strong>. Faces, text, IDs and plates will be grouped here so you can toggle whole groups fast.</div>';
     const CATEGORY_META = {
         face: { key: 'face', title: 'Faces' },
@@ -492,6 +509,49 @@
             .replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
+    function toggleOverlayDrawer(forceState) {
+        const drawer = document.getElementById('canvasDrawer');
+        if (!drawer) return;
+        const next = typeof forceState === 'boolean' ? forceState : drawer.hidden;
+        drawer.hidden = !next;
+        if (next) drawOverlayCanvas();
+    }
+    function drawOverlayCanvas() {
+        const canvas = document.getElementById('overlayCanvas');
+        const label = document.getElementById('canvasDimsLabel');
+        if (!canvas || !loadedPreviewImg) return;
+        const ctx = canvas.getContext('2d');
+        const natW = loadedPreviewImg.naturalWidth || 1;
+        const natH = loadedPreviewImg.naturalHeight || 1;
+        const maxW = Math.min(natW, 520);
+        overlayScale = maxW / natW;
+        canvas.width = Math.max(1, Math.round(natW * overlayScale));
+        canvas.height = Math.max(1, Math.round(natH * overlayScale));
+        if (label) label.textContent = natW + 'x' + natH + 'px · drag to add box';
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(loadedPreviewImg, 0, 0, canvas.width, canvas.height);
+        scannedSensorsData.forEach(function (s) {
+            if (!Array.isArray(s.bbox) || s.bbox.length < 4) return;
+            const [x, y, w, h] = s.bbox.map(function (v) { return v * overlayScale; });
+            const active = s.selected !== false;
+            ctx.lineWidth = active ? 2 : 1;
+            ctx.strokeStyle = s.type === 'manual' ? '#2f4f36' : (active ? '#196b45' : 'rgba(255,255,255,0.5)');
+            ctx.fillStyle = active ? 'rgba(25, 107, 69, 0.18)' : 'rgba(255, 255, 255, 0.06)';
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeRect(x, y, w, h);
+        });
+        if (isDraggingBox && dragStart && dragCurrent) {
+            const x = Math.min(dragStart.x, dragCurrent.x);
+            const y = Math.min(dragStart.y, dragCurrent.y);
+            const w = Math.abs(dragCurrent.x - dragStart.x);
+            const h = Math.abs(dragCurrent.y - dragStart.y);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#e6b84c';
+            ctx.fillStyle = 'rgba(230, 184, 76, 0.2)';
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeRect(x, y, w, h);
+        }
+    }
     function resetSensors() {
         scannedSensorsData = [];
         document.getElementById('selectedSensorsInput').value = '[]';
@@ -504,9 +564,27 @@
         const nameDisplay = document.getElementById('file-name');
         const scanStatus = document.getElementById('scan-status');
         resetSensors();
+        loadedPreviewImg = null;
+        knownDims = { w: 0, h: 0 };
+        document.getElementById('imgWidthInput').value = '';
+        document.getElementById('imgHeightInput').value = '';
         if (input.files && input.files.length > 0) {
-            nameDisplay.innerHTML = '<strong>' + escapeHtml(input.files[0].name) + '</strong> is ready.';
+            const file = input.files[0];
+            nameDisplay.innerHTML = '<strong>' + escapeHtml(file.name) + '</strong> is ready.';
             scanStatus.textContent = 'Press "Quick scan" to see what is inside.';
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const img = new Image();
+                img.onload = function () {
+                    loadedPreviewImg = img;
+                    knownDims = { w: img.naturalWidth, h: img.naturalHeight };
+                    document.getElementById('imgWidthInput').value = String(img.naturalWidth);
+                    document.getElementById('imgHeightInput').value = String(img.naturalHeight);
+                    if (!document.getElementById('canvasDrawer').hidden) drawOverlayCanvas();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
         } else {
             nameDisplay.textContent = 'No photo chosen yet';
             scanStatus.textContent = '';
@@ -533,6 +611,7 @@
             sensitive: true
         });
         renderSensorChecklist(scannedSensorsData);
+        drawOverlayCanvas();
         scanStatus.textContent = 'Added manual redaction box #' + manualIdx + '.';
     }
     function updateSensorCount() {
@@ -558,7 +637,9 @@
             c.checked = state;
             c.indeterminate = false;
         });
+        scannedSensorsData.forEach(function (s) { s.selected = state; });
         updateSensorCount();
+        drawOverlayCanvas();
     }
     function modeOptions(modeVal) {
         return '<option value="shield"' + (modeVal === 'shield' ? ' selected' : '') + '>AI shield</option>' +
@@ -570,19 +651,31 @@
         if (modeVal === 'blur') return 'Blur';
         return 'AI shield';
     }
-    function describeZone(bbox) {
+    function describeZone(bbox, dims) {
         if (!Array.isArray(bbox) || bbox.length < 4) return 'Detected area';
         const [x, y, w, h] = bbox;
-        const vPos = y < 140 ? 'Top banner' : (y > 420 ? 'Lower card / zone' : 'Middle area');
-        const hPos = x < 240 ? 'left' : (x > 520 ? 'right' : 'center');
+        const imgH = (dims && dims.h) || knownDims.h || 0;
+        const imgW = (dims && dims.w) || knownDims.w || 0;
+        let vPos = 'Middle area';
+        let hPos = 'center';
+        if (imgH > 0) {
+            const yRatio = y / imgH;
+            vPos = yRatio < 0.20 ? 'Top banner' : (yRatio > 0.75 ? 'Lower card / zone' : 'Middle area');
+        } else {
+            vPos = y < 140 ? 'Top banner' : (y > 420 ? 'Lower card / zone' : 'Middle area');
+        }
+        if (imgW > 0) {
+            const xRatio = x / imgW;
+            hPos = xRatio < 0.28 ? 'left' : (xRatio > 0.65 ? 'right' : 'center');
+        } else {
+            hPos = x < 240 ? 'left' : (x > 520 ? 'right' : 'center');
+        }
         return vPos + ' (' + hPos + ', ' + w + 'x' + h + 'px)';
     }
     function formatDetectionLabel(s, groupTitle, idx) {
         const raw = s.label || (groupTitle + ' #' + (idx + 1));
         const clean = raw.replace(/^Text:\s*/i, '');
-        if (s.type === 'manual') {
-            return 'Manual redaction — ' + describeZone(s.bbox);
-        }
+        if (s.type === 'manual') return 'Manual redaction — ' + describeZone(s.bbox);
         if (String(s.type || '').toLowerCase().includes('plate')) {
             return clean + ' — ' + describeZone(s.bbox) + ' (verify before export)';
         }
@@ -644,9 +737,22 @@
             groupCheck.addEventListener('change', function (e) {
                 groupCheck.indeterminate = false;
                 subChecks.forEach(function (c) { c.checked = e.target.checked; });
+                card.querySelectorAll('.sensor-subrow').forEach(function (row) {
+                    const i = parseInt(row.dataset.index, 10);
+                    if (scannedSensorsData[i]) scannedSensorsData[i].selected = e.target.checked;
+                });
                 updateSensorCount();
+                drawOverlayCanvas();
             });
-            subChecks.forEach(function (c) { c.addEventListener('change', updateSensorCount); });
+            subChecks.forEach(function (c) {
+                c.addEventListener('change', function () {
+                    const row = c.closest('.sensor-subrow');
+                    const i = row ? parseInt(row.dataset.index, 10) : -1;
+                    if (scannedSensorsData[i]) scannedSensorsData[i].selected = c.checked;
+                    updateSensorCount();
+                    drawOverlayCanvas();
+                });
+            });
             modeSelect.addEventListener('change', function () {
                 if (modePill) modePill.textContent = modeLabel(modeSelect.value);
             });
@@ -700,11 +806,16 @@
                 scanStatus.textContent = data.error || 'Scan did not finish.';
                 return;
             }
+            if (data.image_size && Array.isArray(data.image_size) && data.image_size.length === 2) {
+                knownDims = { w: Number(data.image_size[0]) || 0, h: Number(data.image_size[1]) || 0 };
+            }
             const manuals = scannedSensorsData.filter(function (s) { return s.type === 'manual'; });
             const detected = Array.isArray(data.sensors) ? data.sensors : [];
             scannedSensorsData = detected.concat(manuals);
             renderSensorChecklist(scannedSensorsData);
-            scanStatus.textContent = 'Found ' + scannedSensorsData.length + ' item(s) grouped by type.';
+            drawOverlayCanvas();
+            const metaNote = data.verification_meta && data.verification_meta.had_gps ? ' · GPS EXIF found' : '';
+            scanStatus.textContent = 'Found ' + scannedSensorsData.length + ' item(s) grouped by type' + metaNote + '.';
         } catch (err) {
             scanStatus.textContent = 'Could not reach the scan service.';
         } finally {
@@ -712,6 +823,47 @@
             if (dropzone) dropzone.classList.remove('scanning');
         }
     }
+    (function wireCanvasDrag() {
+        const canvas = document.getElementById('overlayCanvas');
+        if (!canvas) return;
+        function pt(e) {
+            const r = canvas.getBoundingClientRect();
+            const sx = canvas.width / Math.max(1, r.width);
+            const sy = canvas.height / Math.max(1, r.height);
+            return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
+        }
+        canvas.addEventListener('mousedown', function (e) {
+            if (!loadedPreviewImg) return;
+            isDraggingBox = true;
+            dragStart = pt(e);
+            dragCurrent = dragStart;
+        });
+        canvas.addEventListener('mousemove', function (e) {
+            if (!isDraggingBox) return;
+            dragCurrent = pt(e);
+            drawOverlayCanvas();
+        });
+        window.addEventListener('mouseup', function () {
+            if (!isDraggingBox || !loadedPreviewImg || !dragStart || !dragCurrent) return;
+            isDraggingBox = false;
+            const inv = 1 / Math.max(0.0001, overlayScale);
+            const x = Math.round(Math.min(dragStart.x, dragCurrent.x) * inv);
+            const y = Math.round(Math.min(dragStart.y, dragCurrent.y) * inv);
+            const w = Math.round(Math.abs(dragCurrent.x - dragStart.x) * inv);
+            const h = Math.round(Math.abs(dragCurrent.y - dragStart.y) * inv);
+            dragStart = null;
+            dragCurrent = null;
+            if (w >= 8 && h >= 8) {
+                document.getElementById('boxX').value = x;
+                document.getElementById('boxY').value = y;
+                document.getElementById('boxW').value = w;
+                document.getElementById('boxH').value = h;
+                addManualBox();
+            } else {
+                drawOverlayCanvas();
+            }
+        });
+    })();
     document.getElementById('shieldForm').addEventListener('submit', function () {
         serializeChosenSensors();
         const btn = document.getElementById('runBtn');

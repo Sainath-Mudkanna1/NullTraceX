@@ -19,6 +19,7 @@ from flask import (
 from PIL import Image, UnidentifiedImageError
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.utils import secure_filename
 
 from shield_engine import (
     FACE_CASCADE,
@@ -35,8 +36,10 @@ except ImportError:
     TesseractOutput = None
 
 app = Flask(__name__)
+
 DEV_FALLBACK_KEY = "nulltracex-dev-fallback-key"
 ON_RENDER = bool(os.environ.get("RENDER"))
+
 app.secret_key = (
     os.environ.get("SECRET_KEY")
     or os.environ.get("RENDER_SERVICE_ID")
@@ -51,15 +54,18 @@ if ON_RENDER and app.secret_key == DEV_FALLBACK_KEY:
     print("WARNING: SECRET_KEY is not set. Set a long random value in your Render environment.")
 
 SITE_URL = os.environ.get("SITE_URL", "https://www.nulltracex.cv").rstrip("/")
+
 if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
 Image.MAX_IMAGE_PIXELS = 25_000_000
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
 OUTPUT_FOLDER = os.path.join(BASE_DIR, "outputs")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(OUTPUT_FOLDER, exist_ok=True)
+
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["OUTPUT_FOLDER"] = OUTPUT_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
@@ -69,6 +75,7 @@ FILE_TTL_SECONDS = 1800
 MAX_FILES_PER_DIR = 60
 MAX_SENSORS_ACCEPTED = 300
 SAFE_ASSET_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
+
 STATE_LOCK = threading.Lock()
 REPORT_META_CACHE = {}
 
@@ -508,7 +515,7 @@ def _boxes_from_input(input_path, out_img, include_plates):
     return sensitive_boxes(ocr_words(inp_resized), ow, oh, include_plates)
 
 
-def safety_recheck(input_path, output_path, include_plates=True):
+def safety_recheck(input_path, output_path, include_plates=True, skip_boxes=None):
     if not SAFETY_RECHECK_ENABLED:
         return 0, "Safety re-check: off"
     if not TESSERACT_OK:
@@ -519,12 +526,13 @@ def safety_recheck(input_path, output_path, include_plates=True):
             return 0, "Safety re-check: skipped"
         oh, ow = out_img.shape[:2]
         total = 0
+        skips = [list(b) for b in (skip_boxes or []) if isinstance(b, (list, tuple)) and len(b) == 4]
         for pass_no in range(max(1, SAFETY_MAX_PASSES)):
             boxes = []
             if pass_no == 0:
                 boxes += _boxes_from_input(input_path, out_img, include_plates)
             boxes += sensitive_boxes(ocr_words(out_img), ow, oh, include_plates)
-            boxes = merge_boxes(boxes)
+            boxes = [b for b in merge_boxes(boxes) if not any(_overlap_ratio(b, sb) > 0.25 for sb in skips)]
             if not boxes:
                 break
             for box in boxes:
@@ -571,7 +579,8 @@ def apply_user_sensor_masks(output_path, selected_sensors, noise_scale=1.0):
     if img is None:
         return
     rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    applied = apply_selected_sensors(rgb, selected_sensors, noise_scale_factor=noise_scale)
+    masked_boxes = []
+    applied = apply_selected_sensors(rgb, selected_sensors, noise_scale_factor=noise_scale, masked_boxes=masked_boxes)
     if applied > 0:
         cv2.imwrite(output_path, cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
 
@@ -702,6 +711,7 @@ def shield():
         noise_scale = 0.8
     ocr_redaction = "ocr_redaction" in request.form
     plate_privacy = "plate_privacy" in request.form
+    force_recheck = "force_recheck" in request.form
     selected_sensors = []
     raw_sensors = request.form.get("selected_sensors", "")
     if raw_sensors:
@@ -735,9 +745,15 @@ def shield():
             selected_sensors=selected_sensors,
         )
         recheck_count = 0
-        if ocr_redaction or plate_privacy:
-            recheck_count, recheck_note = safety_recheck(input_path, output_path, include_plates=plate_privacy)
+        user_boxes = [s["bbox"] for s in selected_sensors if s.get("bbox")]
+        if (ocr_redaction or plate_privacy) and (not user_boxes or force_recheck):
+            recheck_count, recheck_note = safety_recheck(
+                input_path, output_path, include_plates=plate_privacy, skip_boxes=user_boxes
+            )
             metrics_summary = f"{metrics_summary} | {recheck_note}"
+        elif user_boxes:
+            metrics_summary = f"{metrics_summary} | Safety re-check: skipped (user selection respected)"
+
         meta_record = dict(verification_meta or {})
         meta_record["recheck_masked"] = recheck_count
         with STATE_LOCK:
@@ -777,6 +793,7 @@ def shield():
 def download_report(filename, psnr):
     if not SAFE_ASSET_NAME.match(filename):
         abort(400)
+    safe_name = secure_filename(filename) or "asset.jpg"
     psnr_text = psnr if re.fullmatch(r"[0-9.\-]{1,10}", psnr or "") else "N/A"
     summary = request.args.get("summary", "Processed via NullTraceX pipeline")[:500]
     summary = summary.replace("\r", " ").replace("\n", " ")
@@ -798,7 +815,7 @@ def download_report(filename, psnr):
         "NULLTRACEX PROCESSING & VERIFICATION REPORT\n"
         "==================================================\n"
         f"Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-        f"Protected Asset File: {filename}\n"
+        f"Protected Asset File: {safe_name}\n"
         f"Reconstruction Quality Score (PSNR): {psnr_text} dB\n"
         f"{ssim_line}"
         f"{gps_line}"
@@ -809,7 +826,7 @@ def download_report(filename, psnr):
         "==================================================\n"
     )
     response = make_response(report_content)
-    response.headers["Content-Disposition"] = f"attachment; filename=NullTraceX_Report_{filename}.txt"
+    response.headers["Content-Disposition"] = f"attachment; filename=NullTraceX_Report_{safe_name}.txt"
     response.headers["Content-Type"] = "text/plain; charset=utf-8"
     return response
 
