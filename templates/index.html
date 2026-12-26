@@ -169,6 +169,7 @@
             padding: 6px 10px; background: var(--inset); border-bottom: 1px solid var(--line);
             font-family: var(--mono); font-size: 0.74rem; color: var(--muted);
         }
+        .canvas-drawer-actions { display: flex; align-items: center; gap: 6px; }
         #overlayCanvas { display: block; width: 100%; height: auto; cursor: crosshair; }
         .manual-box-panel {
             background: var(--inset); border: 1px solid var(--line); border-radius: 6px;
@@ -369,7 +370,10 @@
                         <div id="canvasDrawer" class="canvas-drawer" hidden>
                             <div class="canvas-drawer-bar">
                                 <span id="canvasDimsLabel">Drag to add a box</span>
-                                <button type="button" class="mini-btn" onclick="toggleOverlayDrawer(false)">Hide</button>
+                                <div class="canvas-drawer-actions">
+                                    <button type="button" class="mini-btn" onclick="clearManualBoxes()">Clear boxes</button>
+                                    <button type="button" class="mini-btn" onclick="toggleOverlayDrawer(false)">Hide</button>
+                                </div>
                             </div>
                             <canvas id="overlayCanvas"></canvas>
                         </div>
@@ -455,7 +459,7 @@
         </div>
         <div class="btn-row">
             <a href="{{ url_for('download_file', filename=shielded_img) }}" class="download-btn">Download protected photo</a>
-            <a href="{{ url_for('download_report', filename=shielded_img, psnr=psnr_score, summary=metrics_summary) }}" class="report-btn">Download report</a>
+            <a href="{{ url_for('download_report', filename=shielded_img, psnr=psnr_score, summary=(metrics_summary or '')[:400]) }}" class="report-btn">Download report</a>
         </div>
     </section>
     {% endif %}
@@ -479,7 +483,6 @@
     let dragCurrent = null;
     let isDraggingBox = false;
     let knownDims = { w: 0, h: 0 };
-
     const EMPTY_HTML = '<div class="empty-note">Choose a photo and press <strong>Quick scan</strong>. Faces, text, IDs and plates will be grouped here so you can toggle whole groups fast.</div>';
     const CATEGORY_META = {
         face: { key: 'face', title: 'Faces' },
@@ -500,6 +503,13 @@
             return CATEGORY_META.text;
         }
         return { key: t, title: t.charAt(0).toUpperCase() + t.slice(1) };
+    }
+    function getProcessedDims() {
+        const w = knownDims.w || 0;
+        const h = knownDims.h || 0;
+        if (!w || !h) return { w: 0, h: 0 };
+        const scale = Math.min(1, 1200 / Math.max(w, h));
+        return { w: Math.max(1, Math.round(w * scale)), h: Math.max(1, Math.round(h * scale)) };
     }
     function updateSlider(val) {
         document.getElementById('slider-val').textContent = val + 'x';
@@ -523,16 +533,26 @@
         const ctx = canvas.getContext('2d');
         const natW = loadedPreviewImg.naturalWidth || 1;
         const natH = loadedPreviewImg.naturalHeight || 1;
+        const proc = getProcessedDims();
+        const refW = proc.w || natW;
+        const refH = proc.h || natH;
         const maxW = Math.min(natW, 520);
         overlayScale = maxW / natW;
         canvas.width = Math.max(1, Math.round(natW * overlayScale));
         canvas.height = Math.max(1, Math.round(natH * overlayScale));
-        if (label) label.textContent = natW + 'x' + natH + 'px · drag to add box';
+        const coordScaleX = canvas.width / Math.max(1, refW);
+        const coordScaleY = canvas.height / Math.max(1, refH);
+        if (label) {
+            label.textContent = natW + 'x' + natH + 'px' + (refW !== natW ? ' (shielded: ' + refW + 'x' + refH + ')' : '') + ' · drag to add box';
+        }
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(loadedPreviewImg, 0, 0, canvas.width, canvas.height);
         scannedSensorsData.forEach(function (s) {
             if (!Array.isArray(s.bbox) || s.bbox.length < 4) return;
-            const [x, y, w, h] = s.bbox.map(function (v) { return v * overlayScale; });
+            const x = s.bbox[0] * coordScaleX;
+            const y = s.bbox[1] * coordScaleY;
+            const w = s.bbox[2] * coordScaleX;
+            const h = s.bbox[3] * coordScaleY;
             const active = s.selected !== false;
             ctx.lineWidth = active ? 2 : 1;
             ctx.strokeStyle = s.type === 'manual' ? '#2f4f36' : (active ? '#196b45' : 'rgba(255,255,255,0.5)');
@@ -559,6 +579,12 @@
         document.getElementById('sensorToolbar').hidden = true;
         const head = document.getElementById('sensorCountHead');
         if (head) head.textContent = '';
+    }
+    function clearManualBoxes() {
+        scannedSensorsData = scannedSensorsData.filter(function (s) { return s.type !== 'manual'; });
+        renderSensorChecklist(scannedSensorsData);
+        drawOverlayCanvas();
+        document.getElementById('scan-status').textContent = 'Cleared manual boxes.';
     }
     function inspectSingleFile(input) {
         const nameDisplay = document.getElementById('file-name');
@@ -654,8 +680,9 @@
     function describeZone(bbox, dims) {
         if (!Array.isArray(bbox) || bbox.length < 4) return 'Detected area';
         const [x, y, w, h] = bbox;
-        const imgH = (dims && dims.h) || knownDims.h || 0;
-        const imgW = (dims && dims.w) || knownDims.w || 0;
+        const proc = getProcessedDims();
+        const imgH = (dims && dims.h) || proc.h || 0;
+        const imgW = (dims && dims.w) || proc.w || 0;
         let vPos = 'Middle area';
         let hPos = 'center';
         if (imgH > 0) {
@@ -675,9 +702,9 @@
     function formatDetectionLabel(s, groupTitle, idx) {
         const raw = s.label || (groupTitle + ' #' + (idx + 1));
         const clean = raw.replace(/^Text:\s*/i, '');
-        if (s.type === 'manual') return 'Manual redaction — ' + describeZone(s.bbox);
+        if (s.type === 'manual') return 'Manual redaction - ' + describeZone(s.bbox);
         if (String(s.type || '').toLowerCase().includes('plate')) {
-            return clean + ' — ' + describeZone(s.bbox) + ' (verify before export)';
+            return clean + ' - ' + describeZone(s.bbox) + ' (verify before export)';
         }
         return clean + ' · ' + describeZone(s.bbox);
     }
@@ -766,14 +793,25 @@
     }
     function serializeChosenSensors() {
         const chosen = [];
+        const proc = getProcessedDims();
+        const scaleX = (knownDims.w > 0 && proc.w > 0) ? (proc.w / knownDims.w) : 1;
+        const scaleY = (knownDims.h > 0 && proc.h > 0) ? (proc.h / knownDims.h) : 1;
         document.querySelectorAll('#sensorList .sensor-group-card').forEach(function (card) {
             const mode = card.querySelector('.group-mode')?.value || 'pixelate';
             card.querySelectorAll('.sensor-subrow').forEach(function (row) {
                 const idx = parseInt(row.dataset.index, 10);
                 const base = scannedSensorsData[idx] || {};
                 const isChecked = row.querySelector('.sub-sensor-check')?.checked ?? true;
-                if (isChecked && base.bbox) {
-                    chosen.push({ ...base, selected: true, mask_mode: mode });
+                if (isChecked && Array.isArray(base.bbox) && base.bbox.length === 4) {
+                    const bbox = base.type === 'manual'
+                        ? [
+                            Math.round(base.bbox[0] * scaleX),
+                            Math.round(base.bbox[1] * scaleY),
+                            Math.max(1, Math.round(base.bbox[2] * scaleX)),
+                            Math.max(1, Math.round(base.bbox[3] * scaleY))
+                        ]
+                        : base.bbox;
+                    chosen.push({ ...base, bbox: bbox, selected: true, mask_mode: mode });
                 }
             });
         });
@@ -806,7 +844,7 @@
                 scanStatus.textContent = data.error || 'Scan did not finish.';
                 return;
             }
-            if (data.image_size && Array.isArray(data.image_size) && data.image_size.length === 2) {
+            if (Array.isArray(data.image_size) && data.image_size.length === 2) {
                 knownDims = { w: Number(data.image_size[0]) || 0, h: Number(data.image_size[1]) || 0 };
             }
             const manuals = scannedSensorsData.filter(function (s) { return s.type === 'manual'; });
@@ -846,11 +884,15 @@
         window.addEventListener('mouseup', function () {
             if (!isDraggingBox || !loadedPreviewImg || !dragStart || !dragCurrent) return;
             isDraggingBox = false;
-            const inv = 1 / Math.max(0.0001, overlayScale);
-            const x = Math.round(Math.min(dragStart.x, dragCurrent.x) * inv);
-            const y = Math.round(Math.min(dragStart.y, dragCurrent.y) * inv);
-            const w = Math.round(Math.abs(dragCurrent.x - dragStart.x) * inv);
-            const h = Math.round(Math.abs(dragCurrent.y - dragStart.y) * inv);
+            const proc = getProcessedDims();
+            const refW = proc.w || loadedPreviewImg.naturalWidth || 1;
+            const refH = proc.h || loadedPreviewImg.naturalHeight || 1;
+            const scaleX = refW / Math.max(1, canvas.width);
+            const scaleY = refH / Math.max(1, canvas.height);
+            const x = Math.round(Math.min(dragStart.x, dragCurrent.x) * scaleX);
+            const y = Math.round(Math.min(dragStart.y, dragCurrent.y) * scaleY);
+            const w = Math.round(Math.abs(dragCurrent.x - dragStart.x) * scaleX);
+            const h = Math.round(Math.abs(dragCurrent.y - dragStart.y) * scaleY);
             dragStart = null;
             dragCurrent = null;
             if (w >= 8 && h >= 8) {

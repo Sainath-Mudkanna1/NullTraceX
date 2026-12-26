@@ -3,12 +3,14 @@ import hmac
 import json
 import os
 import re
+import sys
 import threading
 import time
 import traceback
 import uuid
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
+
 import cv2
 import numpy as np
 from flask import (
@@ -19,6 +21,7 @@ from PIL import Image, UnidentifiedImageError
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
+
 from shield_engine import (
     FACE_CASCADE,
     apply_nulltracex_shield,
@@ -48,7 +51,7 @@ app.config.setdefault("SESSION_COOKIE_SECURE", ON_RENDER or os.environ.get("TRUS
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
 
 if ON_RENDER and app.secret_key == DEV_FALLBACK_KEY:
-    print("WARNING: SECRET_KEY is not set. Set a long random value in your Render environment.")
+    print("WARNING: SECRET_KEY is not set. Set a long random value in your Render environment.", flush=True)
 
 SITE_URL = os.environ.get("SITE_URL", "https://www.nulltracex.cv").rstrip("/")
 if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
@@ -97,7 +100,8 @@ TESSERACT_OK = _tesseract_ready()
 if SAFETY_RECHECK_ENABLED and not TESSERACT_OK:
     print(
         "NOTICE: Tesseract OCR not found. The safety re-check will be skipped. "
-        "Install pytesseract and the tesseract program to turn it on."
+        "Install pytesseract and the tesseract program to turn it on.",
+        flush=True,
     )
 
 _RATE_BUCKETS = defaultdict(deque)
@@ -418,7 +422,8 @@ def improve_sensors(sensors):
     try:
         return _improve_sensors(sensors)
     except Exception:
-        traceback.print_exc()
+        traceback.print_exc(file=sys.stderr)
+        sys.stderr.flush()
         return sensors
 
 
@@ -539,7 +544,8 @@ def safety_recheck(input_path, output_path, include_plates=True, skip_boxes=None
             return total, f"Safety re-check: {total} sensitive text line(s) hidden (phone, ID, address, etc.)"
         return 0, "Safety re-check: no extra sensitive text found"
     except Exception:
-        traceback.print_exc()
+        traceback.print_exc(file=sys.stderr)
+        sys.stderr.flush()
         return 0, "Safety re-check: could not finish"
 
 
@@ -707,9 +713,7 @@ def shield():
         noise_scale = 0.8
     ocr_redaction = "ocr_redaction" in request.form
     plate_privacy = "plate_privacy" in request.form
-    blur_all_text = "blur_all_text" in request.form
     force_recheck = "force_recheck" in request.form
-
     selected_sensors = []
     raw_sensors = request.form.get("selected_sensors", "")
     if raw_sensors:
@@ -720,19 +724,16 @@ def shield():
                 selected_sensors = [s for s in cleaned if s.get("selected", True)]
         except json.JSONDecodeError:
             selected_sensors = []
-
     file_ext = os.path.splitext(file.filename)[1].lower()
     if file_ext not in ALLOWED_EXTENSIONS:
         flash("Unsupported image format. Please upload JPG, JPEG, PNG, or WEBP.")
         return redirect(url_for("index"))
-
     unique_id = uuid.uuid4().hex[:16]
     input_filename = f"orig_{unique_id}{file_ext}"
     output_filename = f"shielded_{unique_id}.jpg"
     input_path = os.path.join(app.config["UPLOAD_FOLDER"], input_filename)
     output_path = os.path.join(app.config["OUTPUT_FOLDER"], output_filename)
     file.save(input_path)
-
     try:
         with Image.open(input_path) as check_img:
             check_img.verify()
@@ -744,27 +745,24 @@ def shield():
             ocr_redaction=ocr_redaction,
             plate_privacy=plate_privacy,
             selected_sensors=selected_sensors,
-            blur_all_text=blur_all_text,
         )
+        psnr_score = psnr_score if psnr_score is not None else 0.0
         recheck_count = 0
-        user_boxes = [s["bbox"] for s in selected_sensors if s.get("selected", True) and s.get("bbox")]
-        if (ocr_redaction or plate_privacy or blur_all_text) and (not user_boxes or force_recheck):
+        user_boxes = [s["bbox"] for s in selected_sensors if s.get("bbox")]
+        if (ocr_redaction or plate_privacy) and (not user_boxes or force_recheck):
             recheck_count, recheck_note = safety_recheck(
                 input_path, output_path, include_plates=plate_privacy, skip_boxes=user_boxes
             )
             metrics_summary = f"{metrics_summary} | {recheck_note}"
         elif user_boxes:
             metrics_summary = f"{metrics_summary} | Safety re-check: skipped (user selection respected)"
-
         meta_record = dict(verification_meta or {})
         meta_record["recheck_masked"] = recheck_count
         with STATE_LOCK:
             REPORT_META_CACHE[output_filename] = meta_record
-
         ssim_val = meta_record.get("ssim")
         if ssim_val is not None:
             metrics_summary = f"{metrics_summary} | SSIM: {ssim_val}"
-
         return render_template(
             "index.html",
             original_img=input_filename,
@@ -777,18 +775,18 @@ def shield():
             noise_scale=noise_scale,
             ocr_redaction=ocr_redaction,
             plate_privacy=plate_privacy,
-            blur_all_text=blur_all_text,
             detected_sensors=selected_sensors,
         )
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as img_err:
-        print(f"Invalid or unsafe image ({file.filename}): {img_err}")
+        print(f"Invalid or unsafe image ({file.filename}): {img_err}", flush=True)
         if os.path.exists(input_path):
             os.remove(input_path)
         flash("Invalid or unsafe image file provided.")
         return redirect(url_for("index"))
-    except Exception:
-        traceback.print_exc()
-        flash("Processing failed due to an unexpected error.")
+    except Exception as exc:
+        traceback.print_exc(file=sys.stderr)
+        sys.stderr.flush()
+        flash(f"Processing failed due to an unexpected error ({type(exc).__name__}).")
         return redirect(url_for("index"))
     finally:
         gc.collect()
