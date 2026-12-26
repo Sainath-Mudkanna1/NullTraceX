@@ -1,7 +1,7 @@
 ﻿import gc
-import hashlib
 import os
 import re
+import shutil
 import cv2
 import numpy as np
 from PIL import Image, ImageOps
@@ -13,17 +13,9 @@ except ImportError:
     pytesseract = None
     HAS_TESSERACT = False
 
-try:
-    from skimage.metrics import structural_similarity as _calc_ssim
-    HAS_SSIM = True
-except ImportError:
-    _calc_ssim = None
-    HAS_SSIM = False
-
 
 RSS_SOFT_LIMIT_MB = 380.0
-MAX_OCR_DIMENSION = 960
-OCR_TIMEOUT_SECONDS = 12
+MAX_OCR_DIMENSION = 1280
 
 SENSITIVE_PATTERNS = [
     re.compile(r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b"),
@@ -31,27 +23,61 @@ SENSITIVE_PATTERNS = [
     re.compile(r"\b(?:\+?\d{1,3}[\s-]?)?\d{10}\b"),
     re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
     re.compile(r"\b\d{2}[/-]\d{2}[/-]\d{4}\b"),
-    re.compile(r"\b(?:REF|ID|DOC|ACCT|POLICY)[-:\s#]*[A-Z0-9-]{4,}\b", re.IGNORECASE),
+    re.compile(r"\b[A-Z]{2}[\s-]?\d{1,2}[\s-]?[A-Z]{1,3}[\s-]?\d{3,4}\b", re.IGNORECASE),
+    re.compile(r"\b(?:REF|ID|DOC|ACCT|POLICY)[-:\s#]*[A-Z0-9-]{3,}\b", re.IGNORECASE),
 ]
 
 SENSITIVE_KEYWORDS = {
     "DOB", "YOB", "ID", "NO", "NUMBER", "CARD", "LICENSE", "LICENCE",
     "ADDRESS", "REF", "REFERENCE", "SYNTHETIC", "RECORD", "STATUS",
+    "PHONE", "MOBILE", "EMAIL", "VISITOR", "UID", "PAN",
 }
 
 
+def _configure_tesseract():
+    """Ensures pytesseract points to a real tesseract binary if installed."""
+    if not HAS_TESSERACT:
+        return False
+
+    env_cmd = os.environ.get("TESSERACT_CMD", "").strip()
+    if env_cmd and os.path.exists(env_cmd):
+        pytesseract.pytesseract.tesseract_cmd = env_cmd
+        return True
+
+    which_cmd = shutil.which("tesseract")
+    if which_cmd:
+        pytesseract.pytesseract.tesseract_cmd = which_cmd
+        return True
+
+    common_paths = [
+        r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+        r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+        "/usr/bin/tesseract",
+        "/usr/local/bin/tesseract",
+    ]
+    for path in common_paths:
+        if os.path.exists(path):
+            pytesseract.pytesseract.tesseract_cmd = path
+            return True
+
+    try:
+        _ = pytesseract.get_tesseract_version()
+        return True
+    except Exception:
+        return False
+
+
 def _load_cascade(filename):
-    cascade_dir = getattr(getattr(cv2, "data", None), "haarcascades", "")
-    if not cascade_dir:
-        return None
-    path = os.path.join(cascade_dir, filename)
-    if not os.path.exists(path):
+    base = getattr(getattr(cv2, "data", None), "haarcascades", "") or ""
+    path = os.path.join(base, filename)
+    if not base or not os.path.exists(path):
         return None
     cascade = cv2.CascadeClassifier(path)
     return None if cascade.empty() else cascade
 
 
 FACE_CASCADE = _load_cascade("haarcascade_frontalface_default.xml")
+FACE_ALT_CASCADE = _load_cascade("haarcascade_frontalface_alt2.xml")
 PLATE_CASCADE = _load_cascade("haarcascade_russian_plate_number.xml")
 
 
@@ -76,55 +102,7 @@ def calculate_psnr(original_array, shielded_array):
     return round(float(psnr), 2)
 
 
-def calculate_ssim(original_array, shielded_array):
-    if not HAS_SSIM or _calc_ssim is None:
-        return None
-    try:
-        score = _calc_ssim(original_array, shielded_array, channel_axis=-1, data_range=255)
-        return round(float(score), 4)
-    except Exception:
-        return None
-
-
-def _sha256_bytes(data_bytes):
-    return hashlib.sha256(data_bytes).hexdigest()
-
-
-def _inspect_exif_gps(pil_img):
-    try:
-        exif = pil_img.getexif()
-        if not exif:
-            return False, False
-        has_exif = len(exif) > 0
-        gps_ifd = exif.get_ifd(0x8825) if hasattr(exif, "get_ifd") else {}
-        has_gps = bool(gps_ifd) or (34853 in exif)
-        return has_exif, has_gps
-    except Exception:
-        return False, False
-
-
-def _iou(box_a, box_b):
-    ax1, ay1, aw, ah = box_a
-    bx1, by1, bw, bh = box_b
-    ax2, ay2 = ax1 + aw, ay1 + ah
-    bx2, by2 = bx1 + bw, by1 + bh
-    ix1, iy1 = max(ax1, bx1), max(ay1, by1)
-    ix2, iy2 = min(ax2, bx2), min(ay2, by2)
-    if ix2 <= ix1 or iy2 <= iy1:
-        return 0.0
-    inter = (ix2 - ix1) * (iy2 - iy1)
-    union = aw * ah + bw * bh - inter
-    return inter / float(max(1, union))
-
-
-def _overlaps_any(box, reference_boxes, iou_thresh=0.35):
-    if not reference_boxes:
-        return False
-    return any(_iou(box, ref) >= iou_thresh for ref in reference_boxes)
-
-
 def _pixelate_region(arr, x, y, w_box, h_box, block_divisor=9):
-    """Applies heavy block pixelation to a padded bounding box inside arr."""
     h, w, _ = arr.shape
     x1 = max(0, int(x))
     y1 = max(0, int(y))
@@ -146,7 +124,6 @@ def _pixelate_region(arr, x, y, w_box, h_box, block_divisor=9):
 
 
 def _blur_region(arr, x, y, w_box, h_box, ksize=35):
-    """Applies Gaussian blur inside a bounding box inside arr."""
     h, w, _ = arr.shape
     x1 = max(0, int(x))
     y1 = max(0, int(y))
@@ -163,7 +140,6 @@ def _blur_region(arr, x, y, w_box, h_box, ksize=35):
 
 
 def _apply_frequency_perturbation(arr, x, y, w_box, h_box, scale_factor=1.0):
-    """Applies high-frequency checkerboard/gradient micro-perturbation inside a target box."""
     h, w, c = arr.shape
     x1 = max(0, int(x))
     y1 = max(0, int(y))
@@ -184,11 +160,128 @@ def _apply_frequency_perturbation(arr, x, y, w_box, h_box, scale_factor=1.0):
     return True
 
 
-def _mask_license_plates(arr, skip_boxes=None):
-    """Detects candidate license plates and pixelates them. Returns (masked_count, status_note)."""
+def _detect_faces_multi(gray):
+    boxes = []
+    for cascade in (FACE_CASCADE, FACE_ALT_CASCADE):
+        if cascade is None:
+            continue
+        found = cascade.detectMultiScale(gray, scaleFactor=1.08, minNeighbors=3, minSize=(24, 24))
+        for (x, y, fw, fh) in found:
+            boxes.append([int(x), int(y), int(fw), int(fh)])
+    # Simple overlap deduplication
+    deduped = []
+    for b in boxes:
+        bx1, by1, bw, bh = b
+        duplicate = False
+        for d in deduped:
+            dx1, dy1, dw, dh = d
+            ix1, iy1 = max(bx1, dx1), max(by1, dy1)
+            ix2, iy2 = min(bx1 + bw, dx1 + dw), min(by1 + bh, dy1 + dh)
+            if ix2 > ix1 and iy2 > iy1:
+                inter = (ix2 - ix1) * (iy2 - iy1)
+                if inter / float(min(bw * bh, dw * dh)) >= 0.5:
+                    duplicate = True
+                    break
+        if not duplicate:
+            deduped.append(b)
+    return deduped
+
+
+def _is_sensitive_text(text):
+    cleaned = (text or "").strip()
+    if len(cleaned) < 2:
+        return False
+    upper = cleaned.upper()
+    tokens = set(re.findall(r"[A-Z0-9]+", upper))
+    if tokens & SENSITIVE_KEYWORDS:
+        return True
+    digits = re.sub(r"\D", "", cleaned)
+    if len(digits) >= 6:
+        return True
+    return any(p.search(cleaned) or p.search(upper) for p in SENSITIVE_PATTERNS)
+
+
+def _run_ocr_passes(gray, img_w, img_h):
+    """Runs OCR with psm 6 and falls back to psm 11; returns (tokens, status_msg)."""
+    if not _configure_tesseract():
+        return [], "OCR unavailable: tesseract binary not found"
+
+    rss_now = get_process_rss_mb()
+    if rss_now > RSS_SOFT_LIMIT_MB:
+        return [], f"OCR skipped: RSS {rss_now:.0f}MB > {RSS_SOFT_LIMIT_MB:.0f}MB"
+
+    scale = min(1.5 if max(img_w, img_h) < 900 else 1.0, MAX_OCR_DIMENSION / float(max(img_w, img_h)))
+    work_w = max(1, int(img_w * scale))
+    work_h = max(1, int(img_h * scale))
+
+    clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(8, 8))
+    enhanced = clahe.apply(gray)
+    del clahe
+    interp = cv2.INTER_CUBIC if scale > 1.0 else cv2.INTER_AREA
+    ocr_view = cv2.resize(enhanced, (work_w, work_h), interpolation=interp) if scale != 1.0 else enhanced
+    if scale != 1.0:
+        del enhanced
+
+    inv_x = img_w / float(work_w)
+    inv_y = img_h / float(work_h)
+
+    try:
+        for psm in (6, 11):
+            data = pytesseract.image_to_data(
+                ocr_view,
+                output_type=pytesseract.Output.DICT,
+                config=f"--oem 3 --psm {psm}",
+                timeout=12,
+            )
+            tokens = []
+            lines = {}
+            n_boxes = len(data.get("text", []))
+            for i in range(n_boxes):
+                txt = (data["text"][i] or "").strip()
+                if len(txt) < 2:
+                    continue
+                bx = max(0, int(data["left"][i] * inv_x))
+                by = max(0, int(data["top"][i] * inv_y))
+                bw = min(img_w - bx, int(data["width"][i] * inv_x))
+                bh = min(img_h - by, int(data["height"][i] * inv_y))
+                if bw < 14 or bh < 8:
+                    continue
+                line_key = (
+                    data.get("block_num", [0] * (i + 1))[i],
+                    data.get("line_num", [0] * (i + 1))[i],
+                )
+                item = (txt, [bx, by, bw, bh])
+                tokens.append(item)
+                lines.setdefault(line_key, []).append(item)
+
+            # Promote tokens on lines that together form PII (e.g., DOB + date, ID + number)
+            line_sensitive_boxes = []
+            for line_items in lines.values():
+                joined = " ".join(t for t, _ in line_items)
+                if _is_sensitive_text(joined):
+                    x1 = min(b[0] for _, b in line_items)
+                    y1 = min(b[1] for _, b in line_items)
+                    x2 = max(b[0] + b[2] for _, b in line_items)
+                    y2 = max(b[1] + b[3] for _, b in line_items)
+                    line_sensitive_boxes.append([x1, y1, max(1, x2 - x1), max(1, y2 - y1)])
+
+            if tokens:
+                return {
+                    "tokens": tokens,
+                    "line_boxes": line_sensitive_boxes,
+                }, f"OCR ok (psm {psm}, {len(tokens)} tokens)"
+
+        return {"tokens": [], "line_boxes": []}, "OCR ok (0 tokens)"
+    except Exception as err:
+        return {"tokens": [], "line_boxes": []}, f"OCR error ({type(err).__name__}: {err})"
+    finally:
+        del ocr_view
+        gc.collect()
+
+
+def _mask_license_plates(arr):
     if PLATE_CASCADE is None:
         return 0, "Plate Shield: cascade unavailable (0 masked)"
-
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
     plates = PLATE_CASCADE.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=4, minSize=(40, 15))
@@ -200,136 +293,72 @@ def _mask_license_plates(arr, skip_boxes=None):
             continue
         pad_x = int(pw * 0.04)
         pad_y = int(ph * 0.06)
-        box = [x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y]
-        if _overlaps_any(box, skip_boxes):
-            continue
-        if _pixelate_region(arr, box[0], box[1], box[2], box[3], block_divisor=8):
+        if _pixelate_region(arr, x - pad_x, y - pad_y, pw + 2 * pad_x, ph + 2 * pad_y, block_divisor=8):
             masked_count += 1
-
     return masked_count, f"Plate Shield: {masked_count} region(s) masked"
 
 
-def _is_sensitive_token(text):
-    cleaned = (text or "").strip()
-    if len(cleaned) < 2:
-        return False
-    upper = cleaned.upper()
-    tokens = set(re.findall(r"[A-Z0-9]+", upper))
-    if tokens & SENSITIVE_KEYWORDS:
-        return True
-    return any(pattern.search(cleaned) or pattern.search(upper) for pattern in SENSITIVE_PATTERNS)
+def _redact_sensitive_text(arr):
+    img_h, img_w, _ = arr.shape
+    gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+    result, status = _run_ocr_passes(gray, img_w, img_h)
+    del gray
+
+    if isinstance(result, list):
+        return 0, f"OCR Redaction: {status}"
+
+    masked_count = 0
+    for (x, y, w_box, h_box) in result.get("line_boxes", []):
+        pad_x = max(4, int(w_box * 0.10))
+        pad_y = max(4, int(h_box * 0.18))
+        if _pixelate_region(arr, x - pad_x, y - pad_y, w_box + 2 * pad_x, h_box + 2 * pad_y, block_divisor=7):
+            masked_count += 1
+
+    for token, (x, y, w_box, h_box) in result.get("tokens", []):
+        if not _is_sensitive_text(token):
+            continue
+        pad_x = max(4, int(w_box * 0.12))
+        pad_y = max(4, int(h_box * 0.20))
+        if _pixelate_region(arr, x - pad_x, y - pad_y, w_box + 2 * pad_x, h_box + 2 * pad_y, block_divisor=7):
+            masked_count += 1
+
+    return masked_count, f"OCR Redaction: {masked_count} sensitive region(s) masked ({status})"
 
 
-def _redact_sensitive_text(arr, skip_boxes=None):
-    """Runs OCR if available and within RSS budget, filters sensitive tokens, and masks boxes."""
-    if not HAS_TESSERACT:
-        return 0, "OCR Redaction: pytesseract not installed (0 auto-redacted)"
-
-    rss_now = get_process_rss_mb()
-    if rss_now > RSS_SOFT_LIMIT_MB:
-        return 0, f"OCR Redaction skipped under 512MB RAM guard (RSS {rss_now:.0f} MB)"
-
-    ocr_view = None
-    try:
-        orig_h, orig_w, _ = arr.shape
-        scale = min(1.0, MAX_OCR_DIMENSION / float(max(orig_w, orig_h)))
-        work_w = max(1, int(orig_w * scale))
-        work_h = max(1, int(orig_h * scale))
-
-        gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
-        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-        enhanced = clahe.apply(gray)
-        del gray, clahe
-
-        ocr_view = (
-            cv2.resize(enhanced, (work_w, work_h), interpolation=cv2.INTER_AREA)
-            if scale < 1.0
-            else enhanced
-        )
-        if scale < 1.0:
-            del enhanced
-
-        data = pytesseract.image_to_data(
-            ocr_view,
-            output_type=pytesseract.Output.DICT,
-            config="--oem 1 --psm 6",
-            timeout=OCR_TIMEOUT_SECONDS,
-        )
-
-        inv_x = orig_w / float(work_w)
-        inv_y = orig_h / float(work_h)
-        masked_count = 0
-        n_boxes = len(data.get("text", []))
-
-        for i in range(n_boxes):
-            token = data["text"][i]
-            if not _is_sensitive_token(token):
-                continue
-
-            x = int(data["left"][i] * inv_x)
-            y = int(data["top"][i] * inv_y)
-            w_box = int(data["width"][i] * inv_x)
-            h_box = int(data["height"][i] * inv_y)
-
-            pad_x = max(4, int(w_box * 0.12))
-            pad_y = max(4, int(h_box * 0.20))
-            box = [x - pad_x, y - pad_y, w_box + 2 * pad_x, h_box + 2 * pad_y]
-            if _overlaps_any(box, skip_boxes):
-                continue
-            if _pixelate_region(arr, box[0], box[1], box[2], box[3], block_divisor=7):
-                masked_count += 1
-
-        return masked_count, f"OCR Redaction: {masked_count} sensitive region(s) masked"
-    except Exception as ocr_err:
-        return 0, f"OCR Redaction skipped ({type(ocr_err).__name__}: {ocr_err})"
-    finally:
-        if ocr_view is not None:
-            del ocr_view
-        gc.collect()
-
-
-def scan_shield_sensors(image_path):
-    """
-    Scans a single image across faces, license plates, and text/data regions
-    with higher recall so all candidate sensors can be presented in order for user selection.
-    """
+def scan_shield_sensors_with_status(image_path):
+    """Returns (sensors, diagnostics) so callers can display why OCR/face detection found 0 items."""
     sensors = []
     idx = 1
 
     try:
         with Image.open(image_path) as opened_img:
             raw_img = ImageOps.exif_transpose(opened_img).convert("RGB")
-        raw_img.thumbnail((1000, 1000), Image.Resampling.LANCZOS)
+        raw_img.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
         arr = np.array(raw_img, dtype=np.uint8)
         del raw_img
-    except Exception:
-        return []
+    except Exception as err:
+        return [], {"error": f"Image open failed: {err}"}
 
     img_h, img_w, _ = arr.shape
     gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
 
-    # 1. Face sensor scan
-    if FACE_CASCADE is not None:
-        faces = FACE_CASCADE.detectMultiScale(
-            gray, scaleFactor=1.1, minNeighbors=3, minSize=(24, 24)
-        )
-        for (x, y, fw, fh) in faces:
-            sensors.append({
-                "id": f"sensor_{idx}",
-                "label": f"Face / Portrait #{idx}",
-                "type": "face",
-                "bbox": [int(x), int(y), int(fw), int(fh)],
-                "selected": True,
-                "mask_mode": "shield",
-                "sensitive": True,
-            })
-            idx += 1
+    # 1. Faces
+    faces = _detect_faces_multi(gray)
+    for (x, y, fw, fh) in faces:
+        sensors.append({
+            "id": f"sensor_{idx}",
+            "label": f"Face / Portrait #{idx}",
+            "type": "face",
+            "bbox": [x, y, fw, fh],
+            "selected": True,
+            "mask_mode": "pixelate",
+            "sensitive": True,
+        })
+        idx += 1
 
-    # 2. License plate sensor scan
+    # 2. Plates
     if PLATE_CASCADE is not None:
-        plates = PLATE_CASCADE.detectMultiScale(
-            gray, scaleFactor=1.1, minNeighbors=3, minSize=(36, 14)
-        )
+        plates = PLATE_CASCADE.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=3, minSize=(36, 14))
         for (x, y, pw, ph) in plates:
             if pw > img_w * 0.65 or ph > img_h * 0.35:
                 continue
@@ -344,103 +373,83 @@ def scan_shield_sensors(image_path):
             })
             idx += 1
 
-    # 3. OCR token scan
-    ocr_boxes_added = False
-    rss_now = get_process_rss_mb()
-    if HAS_TESSERACT and rss_now <= RSS_SOFT_LIMIT_MB:
-        ocr_view = None
-        try:
-            scale = min(1.0, MAX_OCR_DIMENSION / float(max(img_w, img_h)))
-            work_w = max(1, int(img_w * scale))
-            work_h = max(1, int(img_h * scale))
-            clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-            enhanced = clahe.apply(gray)
-            del clahe
-            ocr_view = (
-                cv2.resize(enhanced, (work_w, work_h), interpolation=cv2.INTER_AREA)
-                if scale < 1.0
-                else enhanced
-            )
-            if scale < 1.0:
-                del enhanced
+    # 3. OCR tokens
+    ocr_result, ocr_status = _run_ocr_passes(gray, img_w, img_h)
+    tokens = ocr_result.get("tokens", []) if isinstance(ocr_result, dict) else []
+    line_boxes = ocr_result.get("line_boxes", []) if isinstance(ocr_result, dict) else []
 
-            data = pytesseract.image_to_data(
-                ocr_view,
-                output_type=pytesseract.Output.DICT,
-                config="--oem 1 --psm 6",
-                timeout=OCR_TIMEOUT_SECONDS,
-            )
-            inv_x = img_w / float(work_w)
-            inv_y = img_h / float(work_h)
+    for i, (x, y, bw, bh) in enumerate(line_boxes, start=1):
+        sensors.append({
+            "id": f"sensor_{idx}",
+            "label": f"Sensitive Line #{i} ({bw}x{bh}px)",
+            "type": "text_line",
+            "bbox": [x, y, bw, bh],
+            "selected": True,
+            "mask_mode": "pixelate",
+            "sensitive": True,
+        })
+        idx += 1
 
-            for i, token in enumerate(data.get("text", [])):
-                cleaned = (token or "").strip()
-                if len(cleaned) < 2:
-                    continue
-                bx = int(data["left"][i] * inv_x)
-                by = int(data["top"][i] * inv_y)
-                bw = int(data["width"][i] * inv_x)
-                bh = int(data["height"][i] * inv_y)
-                if bw < 16 or bh < 8:
-                    continue
-                is_sens = _is_sensitive_token(cleaned)
-                sensors.append({
-                    "id": f"sensor_{idx}",
-                    "label": f"Text: '{cleaned[:24]}' ({bw}x{bh}px)",
-                    "type": "text",
-                    "bbox": [max(0, bx), max(0, by), min(img_w - max(0, bx), bw), min(img_h - max(0, by), bh)],
-                    "selected": is_sens,
-                    "mask_mode": "pixelate" if is_sens else "shield",
-                    "sensitive": is_sens,
-                })
-                idx += 1
-                ocr_boxes_added = True
-        except Exception:
-            ocr_boxes_added = False
-        finally:
-            if ocr_view is not None:
-                del ocr_view
+    for cleaned, bbox in tokens:
+        bx, by, bw, bh = bbox
+        is_sens = _is_sensitive_text(cleaned)
+        sensors.append({
+            "id": f"sensor_{idx}",
+            "label": f"Text: '{cleaned[:24]}' ({bw}x{bh}px)",
+            "type": "text",
+            "bbox": [bx, by, bw, bh],
+            "selected": is_sens,
+            "mask_mode": "pixelate" if is_sens else "shield",
+            "sensitive": is_sens,
+        })
+        idx += 1
 
-    # 4. Fallback contour text/data scan
-    if not ocr_boxes_added:
-        upscaled = cv2.resize(gray, None, fx=1.5, fy=1.5, interpolation=cv2.INTER_CUBIC)
+    # 4. Contour fallback only if no OCR tokens were detected at all
+    if not tokens:
         thresh = cv2.adaptiveThreshold(
-            upscaled, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 15, 8
+            gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 17, 9
         )
-        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (22, 5))
+        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (24, 5))
         dilated = cv2.dilate(thresh, kernel, iterations=1)
         contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
+        added = 0
         for cnt in contours:
-            ux, uy, uw, uh = cv2.boundingRect(cnt)
-            bx, by, bw, bh = int(ux / 1.5), int(uy / 1.5), int(uw / 1.5), int(uh / 1.5)
-            if bw < 26 or bh < 10 or (bw > img_w * 0.94 and bh > img_h * 0.94):
+            bx, by, bw, bh = cv2.boundingRect(cnt)
+            if bw < 32 or bh < 12 or (bw > img_w * 0.94 and bh > img_h * 0.94):
                 continue
             sensors.append({
                 "id": f"sensor_{idx}",
                 "label": f"Text / Data Block #{idx} ({bw}x{bh}px)",
                 "type": "text_block",
-                "bbox": [max(0, bx), max(0, by), min(img_w - max(0, bx), bw), min(img_h - max(0, by), bh)],
-                "selected": True,
-                "mask_mode": "shield",
-                "sensitive": True,
+                "bbox": [int(bx), int(by), int(bw), int(bh)],
+                "selected": False,
+                "mask_mode": "pixelate",
+                "sensitive": False,
             })
             idx += 1
-        del upscaled, thresh, kernel, dilated
+            added += 1
+            if added >= 16:
+                break
+        del thresh, kernel, dilated
 
     del arr, gray
     gc.collect()
+    return sensors, {
+        "ocr_status": ocr_status,
+        "faces_found": len(faces),
+        "ocr_tokens_found": len(tokens),
+        "sensitive_lines_found": len(line_boxes),
+    }
+
+
+def scan_shield_sensors(image_path):
+    sensors, _ = scan_shield_sensors_with_status(image_path)
     return sensors
 
 
 def apply_selected_sensors(arr, selected_sensors, noise_scale_factor=1.0):
-    """
-    Applies user-selected sensor masks ('shield', 'pixelate', or 'blur') onto arr.
-    Returns count of applied sensor regions.
-    """
     if not selected_sensors:
         return 0
-
     applied = 0
     for item in selected_sensors:
         if not isinstance(item, dict) or not item.get("selected", True):
@@ -450,17 +459,14 @@ def apply_selected_sensors(arr, selected_sensors, noise_scale_factor=1.0):
             continue
         x, y, bw, bh = [int(v) for v in bbox]
         mode = item.get("mask_mode", "shield")
-
         if mode == "blur":
             ok = _blur_region(arr, x, y, bw, bh, ksize=35)
         elif mode == "pixelate":
             ok = _pixelate_region(arr, x, y, bw, bh, block_divisor=8)
         else:
             ok = _apply_frequency_perturbation(arr, x, y, bw, bh, scale_factor=noise_scale_factor)
-
         if ok:
             applied += 1
-
     return applied
 
 
@@ -473,17 +479,11 @@ def apply_nulltracex_shield(
     plate_privacy=False,
     selected_sensors=None,
 ):
-    """
-    NullTraceX Dual-Engine Processing Suite tuned for constrained 512MB RAM hosts.
-    Returns (psnr_score, metrics_summary, verification_meta).
-    """
     with Image.open(image_path) as opened_img:
-        had_exif, had_gps = _inspect_exif_gps(opened_img)
         raw_img = ImageOps.exif_transpose(opened_img).convert("RGB")
 
-    raw_img.thumbnail((1000, 1000), Image.Resampling.LANCZOS)
+    raw_img.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
     original_array = np.array(raw_img, dtype=np.uint8)
-    input_sha256 = _sha256_bytes(original_array.tobytes())
     del raw_img
 
     shielded_array = original_array.copy()
@@ -496,24 +496,12 @@ def apply_nulltracex_shield(
     plate_note = "Plate Shield: disabled"
     ocr_note = "OCR Redaction: disabled"
 
-    user_boxes = [
-        [int(v) for v in s["bbox"]]
-        for s in (selected_sensors or [])
-        if isinstance(s, dict) and s.get("selected", True) and isinstance(s.get("bbox"), (list, tuple)) and len(s["bbox"]) == 4
-    ]
-
     if mode == "targeted":
         try:
-            if FACE_CASCADE is None:
-                raise RuntimeError("Face cascade unavailable")
             gray = cv2.cvtColor(original_array, cv2.COLOR_RGB2GRAY)
-            faces = FACE_CASCADE.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(30, 30))
+            faces = _detect_faces_multi(gray)
             del gray
-
             for (x, y, fw, fh) in faces:
-                box = [int(x), int(y), int(fw), int(fh)]
-                if _overlaps_any(box, user_boxes):
-                    continue
                 pixelated = _pixelate_region(shielded_array, x, y, fw, fh, block_divisor=10)
                 perturbed = _apply_frequency_perturbation(
                     shielded_array, x, y, fw, fh, scale_factor=noise_scale_factor
@@ -546,11 +534,11 @@ def apply_nulltracex_shield(
         summary_parts.append("Global Adversarial Noise Shield Applied")
 
     if plate_privacy:
-        plates_masked, plate_note = _mask_license_plates(shielded_array, skip_boxes=user_boxes)
+        plates_masked, plate_note = _mask_license_plates(shielded_array)
         summary_parts.append(plate_note)
 
     if ocr_redaction:
-        ocr_masked, ocr_note = _redact_sensitive_text(shielded_array, skip_boxes=user_boxes)
+        ocr_masked, ocr_note = _redact_sensitive_text(shielded_array)
         summary_parts.append(ocr_note)
 
     if selected_sensors:
@@ -560,8 +548,6 @@ def apply_nulltracex_shield(
         summary_parts.append(f"User Sensor Selection: {user_sensors_masked} region(s) masked")
 
     psnr_score = calculate_psnr(original_array, shielded_array)
-    ssim_score = calculate_ssim(original_array, shielded_array)
-    output_sha256 = _sha256_bytes(shielded_array.tobytes())
     del original_array
 
     shielded_img = Image.fromarray(shielded_array, mode="RGB")
@@ -579,13 +565,7 @@ def apply_nulltracex_shield(
         "plates_masked": plates_masked,
         "ocr_masked": ocr_masked,
         "user_sensors_masked": user_sensors_masked,
-        "had_exif": had_exif,
-        "had_gps": had_gps,
         "exif_stripped": exif_stripped,
-        "psnr_db": psnr_score,
-        "ssim": ssim_score,
-        "input_sha256": input_sha256,
-        "output_sha256": output_sha256,
         "plate_status": plate_note,
         "ocr_status": ocr_note,
         "rss_mb_after": get_process_rss_mb(),
