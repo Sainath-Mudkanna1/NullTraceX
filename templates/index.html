@@ -9,14 +9,14 @@
     <meta name="description" content="Can AI read your photo? Hide phone numbers, faces, ID details, number plates and GPS location in seconds. Free online photo privacy tool.">
     <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, hide ID card details, protect photo from AI, photo privacy tool">
     <meta name="robots" content="index, follow">
-    <link rel="canonical" href="https://nulltracex.onrender.com/">
+    <link rel="canonical" href="https://www.nulltracex.cv/">
     <link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
-    <meta name="google-site-verification" content="wXaFx1PpG0rkv9nQwW-DwvBaI0usMakJdstNTnjF674" />
+    <meta name="google-site-verification" content="wXaFx1PpG0rkv9nQwW-DwvBaI0usMakJdstNTnjF674">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://nulltracex.onrender.com/">
+    <meta property="og:url" content="https://www.nulltracex.cv/">
     <meta property="og:title" content="What does your photo leak to AI & OSINT?">
     <meta property="og:description" content="Hide faces, phone numbers, ID details, number plates and GPS location. Free. Takes about 10 seconds.">
-    <meta property="og:image" content="https://nulltracex.onrender.com/static/logo.png">
+    <meta property="og:image" content="https://www.nulltracex.cv/static/logo.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="What does your photo leak to AI & OSINT?">
     <meta name="twitter:description" content="Hide faces, phone numbers, ID details, number plates and GPS location. Free to try.">
@@ -60,7 +60,6 @@
             position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
             overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
         }
-
         /* top bar */
         .topbar {
             display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -75,7 +74,6 @@
             padding: 3px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 7px;
         }
         .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); display: inline-block; }
-
         /* hero */
         .hero { padding: 40px 0 22px; }
         .hero h1 {
@@ -83,13 +81,11 @@
             letter-spacing: -1px; font-weight: 750; max-width: 16em;
         }
         .hero p { margin: 0; color: var(--muted); font-size: 1.05rem; max-width: 40em; }
-
         .flash {
             background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.5);
             color: #fecaca; padding: 11px 14px; border-radius: 6px; margin-bottom: 16px;
             font-size: 0.9rem; font-family: var(--mono);
         }
-
         /* dropzone */
         .dropzone {
             position: relative; display: block; cursor: pointer; overflow: hidden;
@@ -112,7 +108,6 @@
             animation: sweep 1.2s linear infinite;
         }
         @keyframes sweep { from { top: 0; } to { top: 100%; } }
-
         .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
         .scan-btn {
             display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
@@ -124,7 +119,6 @@
         .file-name { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); flex: 1; min-width: 180px; word-break: break-all; }
         .file-name strong { color: var(--text); font-weight: 600; }
         .scan-status { font-family: var(--mono); font-size: 0.8rem; color: var(--cyan); min-height: 1.3em; margin-top: 8px; }
-
         /* telemetry strip */
         .telemetry {
             display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 18px 0 0; padding: 0;
@@ -134,7 +128,6 @@
         .telemetry li:last-child { border-right: 0; }
         .tel-name { display: block; font-size: 0.84rem; font-weight: 600; }
         .tel-state { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; }
-
         /* inspector modules */
         .inspector { margin-top: 22px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
         .stack { display: flex; flex-direction: column; gap: 14px; }
@@ -181,7 +174,6 @@
         .sensor-subrow label { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text); }
         .sensor-subrow input { width: 15px; height: 15px; accent-color: var(--cyan); cursor: pointer; }
         .group-toggle input, .checkbox-group input { width: 17px; height: 17px; accent-color: var(--cyan); cursor: pointer; flex-shrink: 0; }
-
         .controls-group + .controls-group { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
         .controls-group > label, .group-title { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; }
         .hint { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; }
@@ -193,7 +185,6 @@
         .checkbox-group { display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem; }
         .checkbox-group label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
         #slider-val { font-family: var(--mono); color: var(--cyan-soft); }
-
         .action-btn {
             width: 100%; margin-top: 16px; background: var(--emerald); color: #03150d;
             border: 1px solid var(--emerald); padding: 14px; font-size: 1rem; font-weight: 700;
@@ -201,7 +192,6 @@
         }
         .action-btn:hover { filter: brightness(1.08); }
         .action-btn:disabled { opacity: .7; cursor: wait; }
-
         /* result + slider */
         .result { margin-top: 30px; }
         .result-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
@@ -236,7 +226,6 @@
             opacity: 0; cursor: ew-resize; z-index: 3; touch-action: pan-y;
         }
         .slider-help { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 7px; }
-
         .metrics-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 16px; font-size: 0.92rem; }
         .metrics-card h3 { margin: 0 0 8px; font-family: var(--mono); color: var(--cyan-soft); font-size: 0.85rem; }
         .metrics-card p { margin: 4px 0; }
@@ -252,14 +241,12 @@
         .download-btn { background: var(--cyan); color: #04151a; }
         .report-btn { background: var(--inset); color: var(--cyan-soft); border: 1px solid var(--line-2); }
         .download-btn:hover, .report-btn:hover { filter: brightness(1.1); }
-
         .heads-up {
             margin-top: 24px; padding: 12px 16px; border-radius: 6px; font-size: 0.86rem; color: #fde68a;
             background: rgba(251, 191, 36, 0.06); border: 1px solid rgba(251, 191, 36, 0.3);
         }
         .heads-up strong { color: #fef3c7; }
         .footer { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 24px; }
-
         @media (max-width: 760px) {
             body { padding: 0 12px 30px; }
             .inspector { grid-template-columns: 1fr; }
@@ -283,12 +270,10 @@
         </div>
         <span class="status-pill"><span class="dot"></span>scanner ready</span>
     </header>
-
     <div class="hero">
         <h1>What does your photo leak to AI &amp; OSINT?</h1>
         <p>Drop a photo and see the faces, numbers, plates and GPS data hiding in it, then remove them in about 10 seconds.</p>
     </div>
-
     {% with messages = get_flashed_messages() %}
       {% if messages %}
         {% for message in messages %}
@@ -296,32 +281,27 @@
         {% endfor %}
       {% endif %}
     {% endwith %}
-
     <section id="tool" aria-label="Photo privacy tool">
         <form id="shieldForm" action="/shield" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" id="selectedSensorsInput" name="selected_sensors" value="[]">
-
             <label for="file-upload" class="dropzone" id="dropzone">
                 <div class="dz-icon" aria-hidden="true">⇪</div>
                 <div class="dz-title">Drop a photo here or click to choose</div>
                 <div class="dz-sub">One image at a time. JPG, PNG, WebP.</div>
             </label>
             <input id="file-upload" class="visually-hidden" type="file" name="file" accept="image/*" onchange="inspectSingleFile(this)">
-
             <div class="cta-row">
                 <button type="button" class="scan-btn" id="scanSensorsBtn" onclick="scanUploadedImage()">🔍 Quick scan</button>
                 <div id="file-name" class="file-name">{% if original_img %}Last processed: <strong>{{ original_img }}</strong>{% else %}No photo chosen yet{% endif %}</div>
             </div>
             <div id="scan-status" class="scan-status" role="status" aria-live="polite"></div>
-
             <ul class="telemetry" aria-label="What the scan checks">
                 <li><span class="tel-name">EXIF / GPS leak check</span><span class="tel-state"><span class="dot"></span>online</span></li>
                 <li><span class="tel-name">OCR / ID detection</span><span class="tel-state"><span class="dot"></span>online</span></li>
                 <li><span class="tel-name">Plate masking</span><span class="tel-state"><span class="dot"></span>online</span></li>
                 <li><span class="tel-name">Adversarial shield</span><span class="tel-state"><span class="dot"></span>online</span></li>
             </ul>
-
             <div class="inspector">
                 <div class="module" id="sensorSelectionGroup">
                     <div class="module-head">
@@ -339,7 +319,6 @@
                         </div>
                     </div>
                 </div>
-
                 <div class="stack">
                     <div class="module">
                         <div class="module-head"><span class="module-title">protection</span></div>
@@ -370,7 +349,6 @@
             </div>
         </form>
     </section>
-
     {% if original_img and shielded_img %}
     <section class="result" id="result" aria-label="Your protected photo">
         <div class="result-head">
@@ -403,13 +381,11 @@
         </div>
     </section>
     {% endif %}
-
     <div class="heads-up">
         <strong>Good to know:</strong> Blur and pixelate are the strongest ways to hide something. The noise shield is an extra layer. It can confuse some AI tools, but not all of them.
     </div>
     <p class="footer">NullTraceX: a simple photo privacy tool. Always double-check your photo before you share it.</p>
 </main>
-
 <script id="scanned-sensors-data" type="application/json">{{ (detected_sensors or []) | tojson }}</script>
 <script>
     const scannedSensorsDataEl = document.getElementById('scanned-sensors-data');
@@ -619,7 +595,6 @@
         }
     });
     if (scannedSensorsData.length > 0) renderSensorChecklist(scannedSensorsData);
-
     /* drag and drop */
     (function () {
         const dz = document.getElementById('dropzone');
@@ -648,7 +623,6 @@
             }
         });
     })();
-
     /* before / after slider */
     function adjustSlider(val) {
         const sliderAfter = document.getElementById('sliderAfter');
@@ -697,3 +671,4 @@
 </script>
 </body>
 </html>
+```[cite: 1]
