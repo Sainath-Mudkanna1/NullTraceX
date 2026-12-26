@@ -570,6 +570,24 @@
         if (modeVal === 'blur') return 'Blur';
         return 'AI shield';
     }
+    function describeZone(bbox) {
+        if (!Array.isArray(bbox) || bbox.length < 4) return 'Detected area';
+        const [x, y, w, h] = bbox;
+        const vPos = y < 140 ? 'Top banner' : (y > 420 ? 'Lower card / zone' : 'Middle area');
+        const hPos = x < 240 ? 'left' : (x > 520 ? 'right' : 'center');
+        return vPos + ' (' + hPos + ', ' + w + 'x' + h + 'px)';
+    }
+    function formatDetectionLabel(s, groupTitle, idx) {
+        const raw = s.label || (groupTitle + ' #' + (idx + 1));
+        const clean = raw.replace(/^Text:\s*/i, '');
+        if (s.type === 'manual') {
+            return 'Manual redaction — ' + describeZone(s.bbox);
+        }
+        if (String(s.type || '').toLowerCase().includes('plate')) {
+            return clean + ' — ' + describeZone(s.bbox) + ' (verify before export)';
+        }
+        return clean + ' · ' + describeZone(s.bbox);
+    }
     function renderSensorChecklist(sensors) {
         const listEl = document.getElementById('sensorList');
         const toolbar = document.getElementById('sensorToolbar');
@@ -589,18 +607,17 @@
             const group = groups[key];
             const items = group.items;
             const firstMode = items[0].s.mask_mode || 'pixelate';
-            const defaultMode = (key === 'plate' || key === 'manual') ? 'pixelate' : firstMode;
+            const defaultMode = (key === 'plate' || key === 'manual' || key === 'text') ? 'pixelate' : firstMode;
             const card = document.createElement('div');
             card.className = 'sensor-group-card';
             card.dataset.group = key;
             let subHtml = '';
             items.forEach(function (it) {
                 const checkedAttr = it.s.selected !== false ? 'checked' : '';
-                const label = it.s.label || (group.title + ' #' + (it.idx + 1));
-                const bboxText = Array.isArray(it.s.bbox) ? ' [' + it.s.bbox.join(',') + ']' : '';
+                const labelText = formatDetectionLabel(it.s, group.title, it.idx);
                 subHtml += '<div class="sensor-subrow" data-index="' + it.idx + '">' +
                     '<label><input type="checkbox" class="sub-sensor-check" ' + checkedAttr + '>' +
-                    '<span>' + escapeHtml(label + bboxText) + '</span></label></div>';
+                    '<span>' + escapeHtml(labelText) + '</span></label></div>';
             });
             card.innerHTML =
                 '<div class="sensor-group-head">' +
