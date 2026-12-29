@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#070b10">
+    <meta name="theme-color" content="#111a26">
     <title>NullTraceX — Hide Faces, Plates, GPS &amp; PDF PII | Free Tool</title>
     <meta name="description" content="Once a photo or PDF hits the cloud, you're asking strangers to promise they won't train on it. Strip EXIF/GPS, faces, plates, and sensitive PDF fields before sharing.">
     <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, PDF redaction tool, SHA-256 receipt">
@@ -25,14 +25,14 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #070b10;
-            --panel: rgba(13, 20, 29, 0.92);
-            --panel-2: rgba(19, 30, 43, 0.95);
-            --inset: #0b1119;
-            --line: #1f3246;
-            --line-2: #2d4963;
-            --text: #e8f1f8;
-            --muted: #93a8bd;
+            --bg: #111a26;
+            --panel: rgba(25, 37, 52, 0.92);
+            --panel-2: rgba(34, 50, 70, 0.95);
+            --inset: #162231;
+            --line: #2f4963;
+            --line-2: #416382;
+            --text: #f0f6fb;
+            --muted: #b0c2d4;
             --cyber: #22d3ee;
             --cyber-soft: #0e7490;
             --emerald: #10b981;
@@ -49,11 +49,11 @@
             font-family: var(--sans); color: var(--text); line-height: 1.5;
             background-color: var(--bg);
             background-image:
-                radial-gradient(circle 720px at 82% 8%, rgba(34, 211, 238, 0.14), transparent 62%),
+                radial-gradient(circle 720px at 82% 8%, rgba(34, 211, 238, 0.18), transparent 62%),
                 radial-gradient(circle 540px at 14% 28%, rgba(16, 185, 129, 0.10), transparent 60%),
                 repeating-radial-gradient(circle at 82% 8%, rgba(34, 211, 238, 0.08) 0 1px, transparent 1px 56px),
-                linear-gradient(rgba(34, 211, 238, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
+                linear-gradient(rgba(148, 197, 224, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 197, 224, 0.07) 1px, transparent 1px);
             background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
             background-attachment: fixed;
         }
@@ -177,7 +177,7 @@
         #overlayCanvas { display: block; width: 100%; height: auto; cursor: crosshair; }
         .manual-box-panel { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
         .manual-box-grid { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: center; margin-top: 6px; }
-        .manual-box-grid input { width: 100%; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-family: var(--mono); font-size: 0.78rem; background: #070b10; color: var(--text); }
+        .manual-box-grid input { width: 100%; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-family: var(--mono); font-size: 0.78rem; background: #111a26; color: var(--text); }
         .sensor-groups { display: flex; flex-direction: column; gap: 8px; }
         .empty-note { color: var(--muted); font-size: 0.88rem; }
         .sensor-group-card { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
