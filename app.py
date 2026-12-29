@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import secrets
 import sys
 import threading
 import traceback
@@ -22,6 +23,7 @@ from flask import (
     make_response,
     redirect,
     render_template,
+    session,
     request,
     send_from_directory,
     url_for,
@@ -112,9 +114,23 @@ def is_rate_limited(key: str, max_requests: int = 20, window_seconds: int = 60) 
     return False
 
 
+def get_csrf_token() -> str:
+    tok = session.get("_csrf_token")
+    if not tok:
+        tok = secrets.token_urlsafe(24)
+        session["_csrf_token"] = tok
+    return tok
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {"csrf_token": get_csrf_token}
+
+
 def verify_csrf_token() -> bool:
-    token = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
-    return bool(token and len(token) >= 8)
+    expected = session.get("_csrf_token")
+    provided = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
+    return bool(expected and provided and secrets.compare_digest(str(expected), str(provided)))
 
 
 def cleanup_directory(directory: str, max_age_seconds: int = 3600) -> None:
