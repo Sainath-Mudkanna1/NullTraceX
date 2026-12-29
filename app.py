@@ -472,7 +472,21 @@ def handle_file_too_large(e):
 def index():
     cleanup_directory(app.config["UPLOAD_FOLDER"])
     cleanup_directory(app.config["OUTPUT_FOLDER"])
-    return render_template("index.html", detected_sensors=[])
+    return render_template("index.html")
+
+
+@app.route("/photo", methods=["GET"])
+def photo_page():
+    cleanup_directory(app.config["UPLOAD_FOLDER"])
+    cleanup_directory(app.config["OUTPUT_FOLDER"])
+    return render_template("photo.html", detected_sensors=[])
+
+
+@app.route("/pdf", methods=["GET"])
+def pdf_page():
+    cleanup_directory(app.config["UPLOAD_FOLDER"])
+    cleanup_directory(app.config["OUTPUT_FOLDER"])
+    return render_template("pdf.html")
 
 
 @app.route("/healthz")
@@ -499,15 +513,20 @@ def robots_txt():
 @app.route("/sitemap.xml")
 def sitemap_xml():
     today = datetime.now().strftime("%Y-%m-%d")
+    urls = [
+        (f"{SITE_URL}/", "1.0"),
+        (f"{SITE_URL}/photo", "0.9"),
+        (f"{SITE_URL}/pdf", "0.9"),
+    ]
+    items = "".join(
+        f"  <url>\n    <loc>{loc}</loc>\n    <lastmod>{today}</lastmod>\n"
+        f"    <changefreq>monthly</changefreq>\n    <priority>{prio}</priority>\n  </url>\n"
+        for loc, prio in urls
+    )
     body = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        "  <url>\n"
-        f"    <loc>{SITE_URL}/</loc>\n"
-        f"    <lastmod>{today}</lastmod>\n"
-        "    <changefreq>monthly</changefreq>\n"
-        "    <priority>1.0</priority>\n"
-        "  </url>\n"
+        f"{items}"
         "</urlset>\n"
     )
     resp = make_response(body)
@@ -718,7 +737,7 @@ def shield():
         if ssim_val is not None:
             metrics_summary = f"{metrics_summary} | SSIM: {ssim_val}"
         return render_template(
-            "index.html",
+            "photo.html",
             original_img=input_filename,
             shielded_img=output_filename,
             psnr_score=psnr_score,
