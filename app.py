@@ -34,7 +34,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
 # External NullTraceX modules/helpers (ensure these exist in your project or adapter module)
-from nulltracex_shield import apply_nulltracex_shield, apply_selected_sensors, scan_shield_sensors
+from shield_engine import apply_nulltracex_shield, apply_selected_sensors, scan_shield_sensors
 from nulltracex_patterns import (
     ACCT_PATTERN,
     EMAIL_PATTERN,
