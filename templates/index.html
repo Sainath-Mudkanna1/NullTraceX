@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,20 +10,20 @@
     <meta name="description" content="Can AI read your photo? Hide phone numbers, faces, ID details, number plates and GPS location in seconds. Free online photo privacy tool.">
     <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, hide ID card details, protect photo from AI, photo privacy tool">
     <meta name="robots" content="index, follow">
-    <link rel="canonical" href="https://www.nulltracex.cv/">
+    <link rel="canonical" href="[https://www.nulltracex.cv/](https://www.nulltracex.cv/)">
     <link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
     <meta name="google-site-verification" content="wXaFx1PpG0rkv9nQwW-DwvBaI0usMakJdstNTnjF674">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.nulltracex.cv/">
+    <meta property="og:url" content="[https://www.nulltracex.cv/](https://www.nulltracex.cv/)">
     <meta property="og:title" content="Before you share that photo, see what it leaks.">
     <meta property="og:description" content="Spot hidden GPS, IDs, number plates, and faces-and remove only what shouldn't leave the room.">
-    <meta property="og:image" content="https://www.nulltracex.cv/static/logo.png">
+    <meta property="og:image" content="[https://www.nulltracex.cv/static/logo.png](https://www.nulltracex.cv/static/logo.png)">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Before you share that photo, see what it leaks.">
     <meta name="twitter:description" content="Spot hidden GPS, IDs, number plates, and faces-and remove only what shouldn't leave the room.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
+    <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
+    <link href="[https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap](https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap)" rel="stylesheet">
     <style>
         :root {
             --bg: #eef2ec;
@@ -156,7 +157,7 @@
         .mini-btn {
             background: var(--inset); color: var(--olive-soft); border: 1px solid var(--line-2);
             padding: 5px 11px; border-radius: 4px; font-size: 0.78rem; font-weight: 600;
-            cursor: pointer; font-family: var(--mono);
+            cursor: pointer; font-family: var(--mono); text-decoration: none;
         }
         .mini-btn:hover { border-color: var(--olive); background: #e3eae0; }
         .sensor-toolbar .sensor-count { margin-left: auto; }
@@ -232,6 +233,15 @@
         }
         .action-btn:hover { filter: brightness(1.06); }
         .action-btn:disabled { opacity: .7; cursor: wait; }
+        .pdf-section { margin-top: 24px; }
+        .pdf-grid { display: grid; grid-template-columns: 220px 1fr; gap: 12px; align-items: start; margin-top: 10px; }
+        .pdf-queue { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+        .pdf-queue li { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--inset); cursor: pointer; font-size: 0.82rem; }
+        .pdf-queue li.active { border-color: var(--olive); background: #fff; font-weight: 600; }
+        .pdf-frame { width: 100%; height: 420px; border: 1px solid var(--line); border-radius: 6px; background: #fff; display: block; }
+        .pdf-cand-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow: auto; }
+        .pdf-cand-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--inset); font-size: 0.82rem; }
+        .pdf-receipt { margin-top: 10px; background: #141915; color: #e4eee6; border-radius: 6px; padding: 10px 12px; font-family: var(--mono); font-size: 0.74rem; white-space: pre-wrap; }
         .result { margin-top: 30px; }
         .result-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
         .result h2 { font-family: var(--display); font-size: 1.2rem; margin: 0; }
@@ -297,7 +307,7 @@
         .footer { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 24px; }
         @media (max-width: 760px) {
             body { padding: 0 12px 30px; }
-            .inspector { grid-template-columns: 1fr; }
+            .inspector, .pdf-grid { grid-template-columns: 1fr; }
             .telemetry { grid-template-columns: 1fr 1fr; }
             .telemetry li:nth-child(2) { border-right: 0; }
             .telemetry li:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
@@ -423,6 +433,37 @@
             </div>
         </form>
     </section>
+
+    <section class="pdf-section module" id="pdfPortal" aria-label="PDF batch redaction">
+        <div class="module-head">
+            <span class="module-title">PDF Policy Redaction (Batch up to 5 PDFs)</span>
+            <span class="sensor-count" id="pdfStats">0 PDFs</span>
+        </div>
+        <div class="module-body">
+            <div class="cta-row" style="margin-top:0;">
+                <label for="pdfUploadInput" class="mini-btn" style="padding:8px 14px;">Choose PDFs (max 5)</label>
+                <input id="pdfUploadInput" class="visually-hidden" type="file" accept="application/pdf,.pdf" multiple>
+                <select id="pdfModeSelect" style="width:auto;min-width:160px;padding:7px 10px;">
+                    <option value="invoice">Invoice Policy</option>
+                    <option value="kyc">KYC / ID Policy</option>
+                    <option value="general">General Policy</option>
+                </select>
+                <button type="button" class="scan-btn" id="pdfPreviewBtn" style="padding:8px 14px;font-size:0.86rem;" disabled>Scan PDFs</button>
+                <button type="button" class="mini-btn" id="pdfRedactBtn" style="padding:8px 14px;background:var(--emerald);color:#fff;border-color:#135435;" disabled>Redact &amp; Download ZIP</button>
+                <a id="pdfOpenTabBtn" class="mini-btn" href="#" target="_blank" rel="noopener" style="display:none;padding:8px 12px;">Open PDF in tab</a>
+            </div>
+            <div id="pdfStatus" class="scan-status" role="status" aria-live="polite">Select up to 5 PDFs to view and apply permanent PyMuPDF redactions + SHA-256 receipts.</div>
+            <div class="pdf-grid">
+                <ul id="pdfQueue" class="pdf-queue"></ul>
+                <div>
+                    <iframe id="pdfViewerFrame" class="pdf-frame" title="PDF preview"></iframe>
+                    <div id="pdfCandidateList" class="pdf-cand-list"></div>
+                </div>
+            </div>
+            <div id="pdfReceiptBox" class="pdf-receipt" hidden></div>
+        </div>
+    </section>
+
     {% if original_img and shielded_img %}
     <section class="result" id="result" aria-label="Your protected photo">
         <div class="result-head">
@@ -942,6 +983,156 @@
             }
         });
     })();
+
+    // --- PDF 5-file batch viewer, policy preview & ZIP redaction ---
+    (function () {
+        const MAX_PDFS = 5;
+        const pdfInput = document.getElementById('pdfUploadInput');
+        const pdfMode = document.getElementById('pdfModeSelect');
+        const previewBtn = document.getElementById('pdfPreviewBtn');
+        const redactBtn = document.getElementById('pdfRedactBtn');
+        const openTabBtn = document.getElementById('pdfOpenTabBtn');
+        const statusEl = document.getElementById('pdfStatus');
+        const statsEl = document.getElementById('pdfStats');
+        const queueEl = document.getElementById('pdfQueue');
+        const frameEl = document.getElementById('pdfViewerFrame');
+        const candListEl = document.getElementById('pdfCandidateList');
+        const receiptEl = document.getElementById('pdfReceiptBox');
+        const csrfToken = document.querySelector('#shieldForm input[name="csrf_token"]')?.value || '';
+
+        let pdfItems = [];
+        let activePdfIdx = -1;
+
+        function clearUrls() {
+            pdfItems.forEach(function (it) { if (it.url) URL.revokeObjectURL(it.url); });
+        }
+        function renderQueue() {
+            queueEl.innerHTML = '';
+            pdfItems.forEach(function (it, idx) {
+                const li = document.createElement('li');
+                if (idx === activePdfIdx) li.classList.add('active');
+                const tag = it.scanned ? ('auto:' + it.autoCount + ' review:' + it.reviewCount) : ((it.file.size / 1024).toFixed(0) + ' KB');
+                li.innerHTML = '<div>' + escapeHtml(it.file.name) + '</div><div style="font-family:var(--mono);font-size:0.72rem;color:var(--muted);">' + escapeHtml(tag) + '</div>';
+                li.addEventListener('click', function () { selectPdf(idx); });
+                queueEl.appendChild(li);
+            });
+        }
+        function renderCandidates() {
+            candListEl.innerHTML = '';
+            const cur = pdfItems[activePdfIdx];
+            if (!cur) return;
+            if (!cur.candidates.length) {
+                candListEl.innerHTML = '<div class="empty-note">' + (cur.scanned ? 'No matches found.' : 'Click Scan PDFs to inspect candidates.') + '</div>';
+                return;
+            }
+            cur.candidates.forEach(function (c) {
+                const row = document.createElement('label');
+                row.className = 'pdf-cand-row';
+                row.innerHTML = '<input type="checkbox" ' + (c.approved ? 'checked' : '') + '>' +
+                    '<span><strong>p.' + (c.page + 1) + '</strong> [' + escapeHtml(c.action) + '] ' + escapeHtml(c.entity) + ': <code>' + escapeHtml(c.value) + '</code></span>';
+                row.querySelector('input').addEventListener('change', function (e) { c.approved = e.target.checked; });
+                candListEl.appendChild(row);
+            });
+        }
+        function selectPdf(idx) {
+            if (idx < 0 || idx >= pdfItems.length) return;
+            activePdfIdx = idx;
+            const cur = pdfItems[idx];
+            frameEl.src = cur.url;
+            openTabBtn.href = cur.url;
+            openTabBtn.style.display = 'inline-block';
+            renderQueue();
+            renderCandidates();
+        }
+        pdfInput.addEventListener('change', function () {
+            const files = Array.from(pdfInput.files || []);
+            if (!files.length) return;
+            if (files.length > MAX_PDFS) {
+                statusEl.textContent = 'Select at most ' + MAX_PDFS + ' PDFs per batch.';
+                return;
+            }
+            clearUrls();
+            pdfItems = files.map(function (f) {
+                return { file: f, url: URL.createObjectURL(f), candidates: [], scanned: false, autoCount: 0, reviewCount: 0 };
+            });
+            activePdfIdx = 0;
+            statsEl.textContent = pdfItems.length + ' PDFs';
+            previewBtn.disabled = false;
+            redactBtn.disabled = false;
+            receiptEl.hidden = true;
+            statusEl.textContent = 'Ready to scan ' + pdfItems.length + ' PDF(s).';
+            renderQueue();
+            selectPdf(0);
+        });
+        previewBtn.addEventListener('click', async function () {
+            if (!pdfItems.length) return;
+            previewBtn.disabled = true;
+            statusEl.textContent = 'Scanning PDFs offline...';
+            try {
+                const fd = new FormData();
+                pdfItems.forEach(function (it) { fd.append('files', it.file); });
+                fd.append('mode', pdfMode.value);
+                fd.append('csrf_token', csrfToken);
+                const resp = await fetch('/pdf/preview', { method: 'POST', headers: { 'X-CSRF-Token': csrfToken }, body: fd });
+                const data = await resp.json();
+                if (!resp.ok || data.error) {
+                    statusEl.textContent = data.error || 'PDF scan failed.';
+                    return;
+                }
+                const byName = new Map((data.files || []).map(function (f) { return [f.filename, f]; }));
+                pdfItems.forEach(function (it) {
+                    const info = byName.get(it.file.name);
+                    if (!info) return;
+                    it.candidates = (info.candidates || []).map(function (c) { return { ...c, approved: c.action === 'auto' }; });
+                    it.autoCount = info.auto_count || 0;
+                    it.reviewCount = info.review_count || 0;
+                    it.scanned = true;
+                });
+                renderQueue();
+                renderCandidates();
+                statusEl.textContent = 'Scan complete (' + data.mode + '). Review checkboxes and click Redact & Download ZIP.';
+            } catch (e) {
+                statusEl.textContent = 'Network error during PDF scan.';
+            } finally {
+                previewBtn.disabled = false;
+            }
+        });
+        redactBtn.addEventListener('click', async function () {
+            if (!pdfItems.length) return;
+            redactBtn.disabled = true;
+            statusEl.textContent = 'Applying permanent redactions & generating receipt.json...';
+            try {
+                const approvedMap = {};
+                pdfItems.forEach(function (it) {
+                    approvedMap[it.file.name] = (it.candidates || []).filter(function (c) { return c.approved; });
+                });
+                const fd = new FormData();
+                pdfItems.forEach(function (it) { fd.append('files', it.file); });
+                fd.append('approved_boxes_json', JSON.stringify(approvedMap));
+                fd.append('csrf_token', csrfToken);
+                const resp = await fetch('/pdf/redact', { method: 'POST', headers: { 'X-CSRF-Token': csrfToken }, body: fd });
+                if (!resp.ok) {
+                    statusEl.textContent = 'PDF redaction failed (' + resp.status + ').';
+                    return;
+                }
+                const blob = await resp.blob();
+                const dlUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = dlUrl;
+                a.download = 'nulltracex_pdf_batch.zip';
+                a.click();
+                setTimeout(function () { URL.revokeObjectURL(dlUrl); }, 2000);
+                receiptEl.hidden = false;
+                receiptEl.textContent = 'Downloaded nulltracex_pdf_batch.zip (contains redacted PDFs + receipt.json with SHA-256 hashes).';
+                statusEl.textContent = 'Done.';
+            } catch (e) {
+                statusEl.textContent = 'Network error during PDF redaction.';
+            } finally {
+                redactBtn.disabled = false;
+            }
+        });
+    })();
+
     function adjustSlider(val) {
         const sliderAfter = document.getElementById('sliderAfter');
         const divider = document.getElementById('sliderDivider');

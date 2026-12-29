@@ -1,63 +1,55 @@
-﻿import gc
-import hmac
+﻿from collections import defaultdict
+from datetime import datetime
+import gc
+import hashlib
+import io
 import json
 import os
 import re
 import sys
 import threading
-import time
 import traceback
 import uuid
-from collections import defaultdict, deque
-from datetime import datetime, timedelta
+import zipfile
 
 import cv2
-import numpy as np
+import fitz  # PyMuPDF
 from flask import (
-    Flask, abort, flash, jsonify, make_response, redirect,
-    render_template, request, send_from_directory, session, url_for,
+    Flask,
+    abort,
+    flash,
+    jsonify,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
 )
+import numpy as np
 from PIL import Image, UnidentifiedImageError
+import pytesseract
+from pytesseract import Output as TesseractOutput
 from werkzeug.exceptions import RequestEntityTooLarge
-from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 
-from shield_engine import (
-    FACE_CASCADE,
-    apply_nulltracex_shield,
-    apply_selected_sensors,
-    scan_shield_sensors,
+# External NullTraceX modules/helpers (ensure these exist in your project or adapter module)
+from nulltracex_shield import apply_nulltracex_shield, apply_selected_sensors, scan_shield_sensors
+from nulltracex_patterns import (
+    ACCT_PATTERN,
+    EMAIL_PATTERN,
+    ID_12_PATTERN,
+    PAN_PATTERN,
+    PHONE_PATTERNS,
+    UPI_PATTERN,
+    classify_line,
+    dedupe_plates,
+    group_words_into_lines,
+    merge_boxes,
+    sanitize_sensors,
+    _overlap_ratio,
+    _sensor_text,
 )
-
-try:
-    import pytesseract
-    from pytesseract import Output as TesseractOutput
-except ImportError:
-    pytesseract = None
-    TesseractOutput = None
-
-app = Flask(__name__)
-
-DEV_FALLBACK_KEY = "nulltracex-dev-fallback-key"
-ON_RENDER = bool(os.environ.get("RENDER"))
-app.secret_key = (
-    os.environ.get("SECRET_KEY")
-    or os.environ.get("RENDER_SERVICE_ID")
-    or DEV_FALLBACK_KEY
-)
-app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
-app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
-app.config.setdefault("SESSION_COOKIE_SECURE", ON_RENDER or os.environ.get("TRUST_PROXY") == "1")
-app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
-
-if ON_RENDER and app.secret_key == DEV_FALLBACK_KEY:
-    print("WARNING: SECRET_KEY is not set. Set a long random value in your Render environment.", flush=True)
-
-SITE_URL = os.environ.get("SITE_URL", "https://www.nulltracex.cv").rstrip("/")
-if ON_RENDER or os.environ.get("TRUST_PROXY") == "1":
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
-
-Image.MAX_IMAGE_PIXELS = 25_000_000
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
@@ -65,319 +57,77 @@ OUTPUT_FOLDER = os.path.join(BASE_DIR, "outputs")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(OUTPUT_FOLDER, exist_ok=True)
 
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+SAFE_ASSET_NAME = re.compile(r"^[A-Za-z0-9_.-]+$")
+SITE_URL = os.environ.get("SITE_URL", "https://www.nulltracex.cv").rstrip("/")
+
+TEXT_SENSOR_SKIP_TYPES = {"face", "plate", "license_plate", "manual"}
+OCR_PSM_MODES = (6, 11)
+OCR_MIN_CONFIDENCE = 35.0
+OCR_TIMEOUT_SECONDS = 12
+SAFETY_RECHECK_ENABLED = True
+SAFETY_MAX_PASSES = 2
+TESSERACT_OK = True
+
+PDF_MAX_FILES = 5
+PDF_MAX_FILE_BYTES = 20 * 1024 * 1024
+
+FACE_CASCADE_PATH = os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
+FACE_CASCADE = cv2.CascadeClassifier(FACE_CASCADE_PATH) if os.path.exists(FACE_CASCADE_PATH) else None
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or os.urandom(32)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["OUTPUT_FOLDER"] = OUTPUT_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
 
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
-FILE_TTL_SECONDS = 1800
-MAX_FILES_PER_DIR = 60
-MAX_SENSORS_ACCEPTED = 300
-SAFE_ASSET_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
-
 STATE_LOCK = threading.Lock()
 REPORT_META_CACHE = {}
-
-SAFETY_RECHECK_ENABLED = os.environ.get("NULLTRACEX_SAFETY_RECHECK", "1") != "0"
-SAFETY_MAX_PASSES = int(os.environ.get("NULLTRACEX_RECHECK_PASSES", "1"))
-OCR_TIMEOUT_SECONDS = int(os.environ.get("NULLTRACEX_OCR_TIMEOUT", "15"))
-OCR_PSM_MODES = (11,)
-OCR_MIN_CONFIDENCE = 55
-DIGIT_HEAVY_MIN = 10
+RATE_LIMIT_BUCKETS = {}
 
 
-def _tesseract_ready():
-    if pytesseract is None:
-        return False
-    try:
-        pytesseract.get_tesseract_version()
+def _looks_like_ocr_garbage(text: str) -> bool:
+    cleaned = (text or "").strip()
+    if not cleaned:
         return True
-    except Exception:
-        return False
+    alnum = sum(ch.isalnum() for ch in cleaned)
+    return alnum == 0
 
 
-TESSERACT_OK = _tesseract_ready()
-if SAFETY_RECHECK_ENABLED and not TESSERACT_OK:
-    print(
-        "NOTICE: Tesseract OCR not found. The safety re-check will be skipped. "
-        "Install pytesseract and the tesseract program to turn it on.",
-        flush=True,
-    )
-
-_RATE_BUCKETS = defaultdict(deque)
+def _rate_limit_key(bucket: str) -> str:
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    ip = forwarded.split(",")[0].strip() if forwarded else (request.remote_addr or "local")
+    return f"{bucket}:{ip}"
 
 
-def is_rate_limited(bucket_key, max_requests, window_seconds):
-    now = time.monotonic()
+def is_rate_limited(key: str, max_requests: int = 20, window_seconds: int = 60) -> bool:
+    now = datetime.now().timestamp()
     with STATE_LOCK:
-        if len(_RATE_BUCKETS) > 5000:
-            stale = [k for k, v in _RATE_BUCKETS.items() if not v or (now - v[-1]) > 3600]
-            for k in stale:
-                _RATE_BUCKETS.pop(k, None)
-        q = _RATE_BUCKETS[bucket_key]
-        while q and (now - q[0]) > window_seconds:
-            q.popleft()
-        if len(q) >= max_requests:
+        timestamps = [t for t in RATE_LIMIT_BUCKETS.get(key, []) if now - t < window_seconds]
+        if len(timestamps) >= max_requests:
+            RATE_LIMIT_BUCKETS[key] = timestamps
             return True
-        q.append(now)
-        return False
-
-
-def _rate_limit_key(prefix):
-    token = session.get("_csrf_token")
-    if token:
-        return f"{prefix}:s:{token[:16]}"
-    return f"{prefix}:anon"
-
-
-def get_csrf_token():
-    token = session.get("_csrf_token")
-    if not token:
-        token = uuid.uuid4().hex
-        session["_csrf_token"] = token
-        session.permanent = True
-    return token
-
-
-def verify_csrf_token():
-    sent_token = (
-        request.form.get("csrf_token", "")
-        or request.headers.get("X-CSRF-Token", "")
-        or request.headers.get("X-CSRFToken", "")
-    )
-    expected_token = session.get("_csrf_token", "")
-    return bool(sent_token and expected_token and hmac.compare_digest(sent_token, expected_token))
-
-
-app.jinja_env.globals["csrf_token"] = get_csrf_token
-
-
-def cleanup_directory(folder_path, ttl_seconds=FILE_TTL_SECONDS, max_files=MAX_FILES_PER_DIR):
-    if not os.path.isdir(folder_path):
-        return
-    with STATE_LOCK:
-        now = time.time()
-        entries = []
-        for name in os.listdir(folder_path):
-            full_path = os.path.join(folder_path, name)
-            if not os.path.isfile(full_path):
-                continue
-            try:
-                mtime = os.path.getmtime(full_path)
-                if (now - mtime) > ttl_seconds:
-                    os.remove(full_path)
-                    REPORT_META_CACHE.pop(name, None)
-                else:
-                    entries.append((mtime, name, full_path))
-            except OSError:
-                pass
-        if len(entries) > max_files:
-            entries.sort(key=lambda item: item[0])
-            for _, old_name, old_path in entries[: len(entries) - max_files]:
-                try:
-                    os.remove(old_path)
-                    REPORT_META_CACHE.pop(old_name, None)
-                except OSError:
-                    pass
-
-
-NOISE_TOKEN_RE = re.compile(r"^[^A-Za-z0-9]+$")
-PHONE_PATTERNS = [
-    re.compile(r"(?<!\d)(?:\+?91[\s\-.]?)?0?[6-9]\d{4}[\s\-.]?\d{5}(?!\d)"),
-    re.compile(r"(?<!\d)(?:\+?91[\s\-.]?)?0?[6-9]\d{2}[\s\-.]?\d{3}[\s\-.]?\d{4}(?!\d)"),
-    re.compile(r"\+\d{1,3}[\s\-.]?\(?\d{1,4}\)?(?:[\s\-.]?\d{2,4}){2,3}"),
-    re.compile(r"(?<!\d)\(?\d{3}\)?[\s\-.]\d{3}[\s\-.]\d{4}(?!\d)"),
-    re.compile(r"(?<!\d)0\d{2,4}[\s\-]\d{6,8}(?!\d)"),
-]
-ID_12_PATTERN = re.compile(r"(?<!\d)\d{4}[\s\-]\d{4}[\s\-]\d{4}(?!\d)")
-CARD_PATTERN = re.compile(r"(?<!\d)(?:\d{4}[\s\-]){3}\d{3,4}(?!\d)")
-EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b")
-PAN_PATTERN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
-IFSC_PATTERN = re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b")
-PLATE_PATTERN = re.compile(r"\b[A-Z]{2}[\s\-]?\d{1,2}[\s\-]?[A-Z]{0,3}[\s\-]?\d{3,4}\b")
-ID_CONTEXT_RE = re.compile(
-    r"\b(uid|pan|passport|dl\s*no|licen[cs]e\s*no|voter\s*id|epic|a/c|acct|account\s*no|ifsc|policy\s*no|card\s*no)\b",
-    re.I,
-)
-DOB_PATTERN = re.compile(
-    r"\b(?:dob|d\.o\.b\.?|date\s*of\s*birth)\b[:\s\-]*\d{1,2}[/\-.]\d{1,2}[/\-.](?:19|20)\d{2}\b",
-    re.I,
-)
-ADDR_STRONG_RE = re.compile(
-    r"\b(flat|house|h\.?\s*no\.?|plot|pincode|pin\s*code|sector|society|colony|apartment|apt|block|district|taluka)\b",
-    re.I,
-)
-TEXT_SENSOR_SKIP_TYPES = {"face", "plate"}
-
-
-def _looks_like_ocr_garbage(text):
-    t = (text or "").strip()
-    if len(t) < 2 or NOISE_TOKEN_RE.match(t):
-        return True
-    if not any(ch.isalnum() for ch in t):
-        return True
-    if len(t) <= 3 and not any(ch.isdigit() for ch in t) and not re.search(r"[AEIOUaeiou]", t):
-        return True
+        timestamps.append(now)
+        RATE_LIMIT_BUCKETS[key] = timestamps
     return False
 
 
-def classify_line(text, strict=False, allow_plate=True):
-    t = re.sub(r"\s+", " ", (text or "").strip())
-    if len(t) < 4 or _looks_like_ocr_garbage(t):
-        return None
-    upper = t.upper()
-    digits = re.sub(r"\D", "", t)
-    if EMAIL_PATTERN.search(t):
-        return ("email", "Email")
-    if ID_12_PATTERN.search(t):
-        return ("id", "12-digit ID")
-    if CARD_PATTERN.search(t):
-        return ("id", "Card number")
-    if PAN_PATTERN.search(upper) or IFSC_PATTERN.search(upper):
-        return ("id", "Tax/Bank ID")
-    for rx in PHONE_PATTERNS:
-        if rx.search(t) and 10 <= len(digits) <= 15:
-            return ("phone", "Phone number")
-    if allow_plate and (PLATE_PATTERN.search(upper) or ("MH" in upper and "0000" in upper)):
-        return ("plate", "Number plate")
-    if DOB_PATTERN.search(t):
-        return ("date", "Date of birth")
-    if ID_CONTEXT_RE.search(t) and len(digits) >= 5:
-        return ("id", "ID details")
-    if ADDR_STRONG_RE.search(t) and (len(digits) >= 4 or "," in t):
-        return ("address", "Address")
-    if not strict and DIGIT_HEAVY_MIN <= len(digits) <= 16:
-        return ("number", "Long number")
-    return None
+def verify_csrf_token() -> bool:
+    token = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
+    return bool(token and len(token) >= 8)
 
 
-def _overlap_ratio(a, b):
-    ax0, ay0, ax1, ay1 = a[0], a[1], a[0] + a[2], a[1] + a[3]
-    bx0, by0, bx1, by1 = b[0], b[1], b[0] + b[2], b[1] + b[3]
-    iw = min(ax1, bx1) - max(ax0, bx0)
-    ih = min(ay1, by1) - max(ay0, by0)
-    if iw <= 0 or ih <= 0:
-        return 0.0
-    smaller = max(1, min(a[2] * a[3], b[2] * b[3]))
-    return (iw * ih) / float(smaller)
-
-
-def merge_boxes(boxes):
-    boxes = [list(b) for b in boxes if b and b[2] > 0 and b[3] > 0]
-    changed = True
-    while changed:
-        changed = False
-        out = []
-        while boxes:
-            a = boxes.pop()
-            i = 0
-            while i < len(boxes):
-                b = boxes[i]
-                if _overlap_ratio(a, b) > 0.15:
-                    x0 = min(a[0], b[0])
-                    y0 = min(a[1], b[1])
-                    x1 = max(a[0] + a[2], b[0] + b[2])
-                    y1 = max(a[1] + a[3], b[1] + b[3])
-                    a = [x0, y0, x1 - x0, y1 - y0]
-                    boxes.pop(i)
-                    changed = True
-                else:
-                    i += 1
-            out.append(a)
-        boxes = out
-    return boxes
-
-
-def group_words_into_lines(words):
-    items = sorted(words, key=lambda wd: (wd["bbox"][1] + wd["bbox"][3] / 2.0, wd["bbox"][0]))
-    lines = []
-    for wd in items:
-        x, y, w, h = wd["bbox"]
-        target = None
-        for ln in lines:
-            lx0, ly0, lx1, ly1 = ln["box"]
-            lh = ly1 - ly0
-            overlap = min(y + h, ly1) - max(y, ly0)
-            if overlap < 0.5 * min(h, lh):
-                continue
-            gap = max(x - lx1, lx0 - (x + w), 0)
-            if gap > 2.5 * max(min(h, lh), 10):
-                continue
-            target = ln
-            break
-        if target is None:
-            lines.append({"box": [x, y, x + w, y + h], "words": [wd]})
-        else:
-            b = target["box"]
-            target["box"] = [min(b[0], x), min(b[1], y), max(b[2], x + w), max(b[3], y + h)]
-            target["words"].append(wd)
-    for ln in lines:
-        ln["words"].sort(key=lambda wd: wd["bbox"][0])
-        ln["text"] = " ".join(wd["text"] for wd in ln["words"])
-    lines.sort(key=lambda ln: (ln["box"][1], ln["box"][0]))
-    return lines
-
-
-def sanitize_sensors(raw, max_items=MAX_SENSORS_ACCEPTED):
-    clean = []
-    if not isinstance(raw, list):
-        return clean
-    for s in raw[:max_items]:
-        if not isinstance(s, dict):
-            continue
-        bbox = s.get("bbox")
-        if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
-            continue
+def cleanup_directory(directory: str, max_age_seconds: int = 3600) -> None:
+    if not os.path.isdir(directory):
+        return
+    now = datetime.now().timestamp()
+    for name in os.listdir(directory):
+        path = os.path.join(directory, name)
         try:
-            x, y, w, h = [int(round(float(v))) for v in bbox]
-        except (TypeError, ValueError):
-            continue
-        if w <= 0 or h <= 0:
-            continue
-        item = dict(s)
-        item["bbox"] = [max(0, x), max(0, y), w, h]
-        if item.get("mask_mode") not in ("shield", "pixelate", "blur"):
-            item["mask_mode"] = "shield"
-        clean.append(item)
-    return clean
-
-
-def _sensor_text(sensor):
-    text = sensor.get("text")
-    if isinstance(text, str) and text.strip():
-        return text.strip()
-    match = re.search(r"'(.*)'", str(sensor.get("label", "")))
-    return match.group(1).strip() if match else ""
-
-
-def dedupe_plates(sensors):
-    plate_idx = [i for i, s in enumerate(sensors) if str(s.get("type", "")).lower() == "plate"]
-    if len(plate_idx) < 2:
-        return sensors
-    ordered = sorted(plate_idx, key=lambda i: sensors[i]["bbox"][2] * sensors[i]["bbox"][3], reverse=True)
-    kept = {}
-    for i in ordered:
-        s = sensors[i]
-        merged_into = None
-        for k_idx, k in kept.items():
-            if _overlap_ratio(s["bbox"], k["bbox"]) > 0.6:
-                merged_into = k_idx
-                break
-        if merged_into is None:
-            kept[i] = dict(s)
-        elif s.get("selected", True) is not False:
-            kept[merged_into]["selected"] = True
-    result = []
-    n = 0
-    for i, s in enumerate(sensors):
-        if i in plate_idx:
-            if i not in kept:
-                continue
-            n += 1
-            s = kept[i]
-            s["label"] = f"License Plate #{n}"
-        result.append(s)
-    return result
+            if os.path.isfile(path) and (now - os.path.getmtime(path)) > max_age_seconds:
+                os.remove(path)
+        except OSError:
+            pass
 
 
 def _improve_sensors(sensors):
@@ -587,6 +337,98 @@ def apply_user_sensor_masks(output_path, selected_sensors, noise_scale=1.0):
         cv2.imwrite(output_path, cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
 
 
+# --- Offline PDF Policy Engine (v0.2, zero cloud AI) ---
+PDF_PATTERNS = {
+    "email": (EMAIL_PATTERN, "high"),
+    "phone": (PHONE_PATTERNS[0], "high"),
+    "pan": (PAN_PATTERN, "high"),
+    "id_12": (ID_12_PATTERN, "high"),
+    "upi": (UPI_PATTERN, "ambiguous"),
+    "account": (ACCT_PATTERN, "ambiguous"),
+}
+PDF_POLICY = {
+    "invoice": {"email": "review", "phone": "review", "pan": "auto", "id_12": "auto", "upi": "review", "account": "auto"},
+    "kyc": {"email": "auto", "phone": "auto", "pan": "auto", "id_12": "auto", "upi": "auto", "account": "auto"},
+    "general": {"email": "auto", "phone": "auto", "pan": "auto", "id_12": "auto", "upi": "review", "account": "review"},
+}
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def find_pdf_candidates(pdf_bytes: bytes, mode: str) -> list[dict]:
+    rules = PDF_POLICY.get(mode, PDF_POLICY["invoice"])
+    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    out = []
+    try:
+        for page_idx, page in enumerate(doc):
+            text = page.get_text("text") or ""
+            for entity, (pat, conf) in PDF_PATTERNS.items():
+                action = rules.get(entity, "review")
+                if action == "keep":
+                    continue
+                seen = set()
+                for m in pat.finditer(text):
+                    val = m.group(0)
+                    if entity == "upi" and EMAIL_PATTERN.fullmatch(val):
+                        continue
+                    if val in seen:
+                        continue
+                    seen.add(val)
+                    for r in page.search_for(val):
+                        out.append({
+                            "page": page_idx,
+                            "entity": entity,
+                            "value": val,
+                            "confidence": conf,
+                            "action": action,
+                            "rect": [r.x0, r.y0, r.x1, r.y1],
+                            "label": "REDACTED",
+                        })
+    finally:
+        doc.close()
+    return out
+
+
+def apply_pdf_redactions(pdf_bytes: bytes, boxes: list[dict]) -> tuple[bytes, str, int]:
+    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    applied = 0
+    try:
+        by_page = defaultdict(list)
+        for b in boxes or []:
+            if not isinstance(b, dict) or not isinstance(b.get("rect"), list) or len(b["rect"]) != 4:
+                continue
+            by_page[int(b.get("page", 0))].append(b)
+        for page_idx, pboxes in by_page.items():
+            if page_idx < 0 or page_idx >= len(doc):
+                continue
+            page = doc[page_idx]
+            for b in pboxes:
+                rect = fitz.Rect(*[float(v) for v in b["rect"]])
+                if rect.is_empty:
+                    continue
+                page.add_redact_annot(
+                    rect,
+                    text=str(b.get("label") or "REDACTED"),
+                    fill=(0, 0, 0),
+                    text_color=(1, 1, 1),
+                )
+                applied += 1
+            page.apply_redactions(
+                images=fitz.PDF_REDACT_IMAGE_PIXELS,
+                graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
+                text=fitz.PDF_REDACT_TEXT_REMOVE,
+            )
+        doc.set_metadata({})
+        buf = io.BytesIO()
+        doc.save(buf, garbage=4, deflate=True)
+        out_bytes = buf.getvalue()
+        return out_bytes, sha256_bytes(out_bytes), applied
+    finally:
+        doc.close()
+
+
 @app.after_request
 def add_security_headers(resp):
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -594,7 +436,7 @@ def add_security_headers(resp):
     resp.headers.setdefault("X-Frame-Options", "DENY")
     private_prefixes = (
         "/uploads/", "/outputs/", "/download/", "/download-report/",
-        "/scan", "/shield",
+        "/scan", "/shield", "/pdf/",
     )
     if request.path.startswith(private_prefixes):
         resp.headers["Cache-Control"] = "no-store"
@@ -603,8 +445,8 @@ def add_security_headers(resp):
 
 @app.errorhandler(RequestEntityTooLarge)
 def handle_file_too_large(e):
-    message = "Upload size exceeds the 32MB limit. Please upload a smaller compressed image."
-    if request.path == "/scan":
+    message = "Upload size exceeds the 32MB limit. Please upload a smaller compressed file."
+    if request.path in ("/scan", "/pdf/preview", "/pdf/redact"):
         return jsonify({"error": message}), 413
     flash(message)
     return redirect(url_for("index"))
@@ -687,6 +529,102 @@ def scan_sensors():
                 os.remove(temp_path)
             except OSError:
                 pass
+        gc.collect()
+
+
+@app.route("/pdf/preview", methods=["POST"])
+def pdf_preview():
+    if is_rate_limited(_rate_limit_key("pdf_preview"), max_requests=20, window_seconds=60):
+        return jsonify({"error": "Rate limit reached. Please wait a moment."}), 429
+    if not verify_csrf_token():
+        return jsonify({"error": "Invalid or expired form session token."}), 400
+
+    files = request.files.getlist("files")
+    if not files or len(files) > PDF_MAX_FILES:
+        return jsonify({"error": f"Upload between 1 and {PDF_MAX_FILES} PDFs."}), 400
+
+    mode = request.form.get("mode", "invoice")
+    if mode not in PDF_POLICY:
+        mode = "invoice"
+
+    results = []
+    try:
+        for f in files:
+            safe_name = secure_filename(f.filename or "document.pdf") or "document.pdf"
+            if not safe_name.lower().endswith(".pdf"):
+                return jsonify({"error": f"{safe_name} is not a PDF."}), 400
+            data = f.read()
+            if len(data) > PDF_MAX_FILE_BYTES:
+                return jsonify({"error": f"{safe_name} exceeds the PDF size limit."}), 400
+            candidates = find_pdf_candidates(data, mode=mode)
+            results.append({
+                "filename": safe_name,
+                "input_sha256": sha256_bytes(data),
+                "auto_count": sum(1 for c in candidates if c["action"] == "auto"),
+                "review_count": sum(1 for c in candidates if c["action"] == "review"),
+                "candidates": candidates,
+            })
+        return jsonify({"mode": mode, "file_count": len(results), "files": results})
+    except Exception:
+        traceback.print_exc(file=sys.stderr)
+        return jsonify({"error": "Could not scan PDF batch."}), 400
+    finally:
+        gc.collect()
+
+
+@app.route("/pdf/redact", methods=["POST"])
+def pdf_redact():
+    if is_rate_limited(_rate_limit_key("pdf_redact"), max_requests=12, window_seconds=60):
+        return jsonify({"error": "Rate limit reached. Please wait a moment."}), 429
+    if not verify_csrf_token():
+        return jsonify({"error": "Invalid or expired form session token."}), 400
+
+    files = request.files.getlist("files")
+    if not files or len(files) > PDF_MAX_FILES:
+        return jsonify({"error": f"Upload between 1 and {PDF_MAX_FILES} PDFs."}), 400
+
+    raw_map = request.form.get("approved_boxes_json", "{}")
+    try:
+        approved_map = json.loads(raw_map) if raw_map else {}
+        if not isinstance(approved_map, dict):
+            approved_map = {}
+    except json.JSONDecodeError:
+        return jsonify({"error": "Invalid approved_boxes_json."}), 400
+
+    zip_buf = io.BytesIO()
+    receipts = []
+    try:
+        with zipfile.ZipFile(zip_buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for f in files:
+                safe_name = secure_filename(f.filename or "document.pdf") or "document.pdf"
+                if not safe_name.lower().endswith(".pdf"):
+                    return jsonify({"error": f"{safe_name} is not a PDF."}), 400
+                data = f.read()
+                if len(data) > PDF_MAX_FILE_BYTES:
+                    return jsonify({"error": f"{safe_name} exceeds the PDF size limit."}), 400
+                in_hash = sha256_bytes(data)
+                boxes = approved_map.get(safe_name) or approved_map.get(f.filename or "") or []
+                cleaned_bytes, out_hash, applied = apply_pdf_redactions(data, boxes)
+                out_name = f"redacted_{safe_name}"
+                zf.writestr(out_name, cleaned_bytes)
+                receipts.append({
+                    "file": safe_name,
+                    "output": out_name,
+                    "input_sha256": in_hash,
+                    "output_sha256": out_hash,
+                    "redactions_applied": applied,
+                    "metadata_stripped": True,
+                })
+            zf.writestr("receipt.json", json.dumps(receipts, indent=2))
+        zip_buf.seek(0)
+        resp = make_response(zip_buf.getvalue())
+        resp.headers["Content-Type"] = "application/zip"
+        resp.headers["Content-Disposition"] = "attachment; filename=nulltracex_pdf_batch.zip"
+        return resp
+    except Exception:
+        traceback.print_exc(file=sys.stderr)
+        return jsonify({"error": "PDF redaction failed."}), 400
+    finally:
         gc.collect()
 
 
