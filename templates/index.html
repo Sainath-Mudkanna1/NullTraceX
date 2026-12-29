@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="color-scheme" content="light">
-    <meta name="theme-color" content="#eef2ec">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#070b10">
     <title>NullTraceX — Hide Faces, Plates, GPS &amp; PDF PII | Free Tool</title>
-    <meta name="description" content="Spot and remove hidden GPS/EXIF metadata, faces, license plates, and sensitive PDF fields with permanent redaction and SHA-256 receipts.">
+    <meta name="description" content="Once a photo or PDF hits the cloud, you're asking strangers to promise they won't train on it. Strip EXIF/GPS, faces, plates, and sensitive PDF fields before sharing.">
     <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, PDF redaction tool, SHA-256 receipt">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://www.nulltracex.cv/">
@@ -15,30 +15,29 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.nulltracex.cv/">
     <meta property="og:title" content="NullTraceX — Photo Shield &amp; PDF Batch Redaction">
-    <meta property="og:description" content="Before you share a photo or PDF batch, see what leaks and remove only what should not leave the room.">
+    <meta property="og:description" content="Once a photo or PDF hits the cloud, you're asking strangers to promise they won't train on it.">
     <meta property="og:image" content="https://www.nulltracex.cv/static/logo.png">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="NullTraceX — Photo Shield &amp; PDF Batch Redaction">
-    <meta name="twitter:description" content="Spot hidden GPS, IDs, number plates, and faces—or redact up to 5 PDFs with SHA-256 receipts.">
+    <meta name="twitter:description" content="Once a photo or PDF hits the cloud, you're asking strangers to promise they won't train on it.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #eef2ec;
-            --panel: #fafbf8;
-            --panel-2: #e6ece2;
-            --inset: #f2f5f0;
-            --line: #c7d1c3;
-            --line-2: #9fae99;
-            --text: #151c16;
-            --muted: #4b594e;
-            --olive: #2f4f36;
-            --olive-bright: #3c6645;
-            --olive-soft: #203825;
-            --emerald: #196b45;
-            --amber: #9a5b00;
-            --danger: #b42318;
+            --bg: #070b10;
+            --panel: rgba(13, 20, 29, 0.92);
+            --panel-2: rgba(19, 30, 43, 0.95);
+            --inset: #0b1119;
+            --line: #1f3246;
+            --line-2: #2d4963;
+            --text: #e8f1f8;
+            --muted: #93a8bd;
+            --cyber: #22d3ee;
+            --cyber-soft: #0e7490;
+            --emerald: #10b981;
+            --amber: #f59e0b;
+            --danger: #f87171;
             --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
             --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             --display: "Space Grotesk", "IBM Plex Sans", sans-serif;
@@ -50,124 +49,125 @@
             font-family: var(--sans); color: var(--text); line-height: 1.5;
             background-color: var(--bg);
             background-image:
-                radial-gradient(ellipse 680px 420px at 92% 8%, rgba(47, 79, 54, 0.08), transparent 70%),
-                linear-gradient(rgba(47, 79, 54, 0.045) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(47, 79, 54, 0.045) 1px, transparent 1px);
-            background-size: 100% 100%, 64px 64px, 64px 64px;
+                radial-gradient(circle 720px at 82% 8%, rgba(34, 211, 238, 0.14), transparent 62%),
+                radial-gradient(circle 540px at 14% 28%, rgba(16, 185, 129, 0.10), transparent 60%),
+                repeating-radial-gradient(circle at 82% 8%, rgba(34, 211, 238, 0.08) 0 1px, transparent 1px 56px),
+                linear-gradient(rgba(34, 211, 238, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
             background-attachment: fixed;
         }
         .shell { width: 100%; max-width: 940px; margin: 0 auto; }
-        :focus-visible { outline: 2px solid var(--olive); outline-offset: 2px; }
+        :focus-visible { outline: 2px solid var(--cyber); outline-offset: 2px; }
         .visually-hidden {
             position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
             overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
         }
         .topbar {
             display: flex; align-items: center; justify-content: space-between; gap: 12px;
-            padding: 18px 0; border-bottom: 2px solid var(--line-2);
+            padding: 18px 0; border-bottom: 1px solid var(--line-2);
         }
         .brand { display: flex; align-items: center; gap: 10px; }
-        .brand img { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line-2); background: #fff; }
+        .brand img { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line-2); background: #0f1722; }
         .brand-name { font-family: var(--display); font-weight: 700; font-size: 1.02rem; }
         .status-pill {
             font-family: var(--mono); font-size: 0.74rem; color: var(--emerald);
-            border: 1px solid rgba(25, 107, 69, 0.35); background: rgba(25, 107, 69, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.1);
             padding: 3px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 7px; font-weight: 600;
         }
-        .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); display: inline-block; }
-        .hero { padding: 30px 0 18px; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); display: inline-block; box-shadow: 0 0 8px var(--emerald); }
+        .hero { padding: 32px 0 18px; }
         .hero-tag {
             display: inline-block; font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase;
-            letter-spacing: 0.8px; color: var(--olive-soft); background: rgba(47, 79, 54, 0.09);
-            border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 9px; margin-bottom: 10px;
+            letter-spacing: 0.8px; color: var(--cyber); background: rgba(34, 211, 238, 0.1);
+            border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 4px; padding: 3px 9px; margin-bottom: 10px;
         }
         .hero h1 {
-            font-family: var(--display); font-size: clamp(1.9rem, 4.8vw, 2.75rem);
-            line-height: 1.08; margin: 0 0 10px; letter-spacing: -0.03em; max-width: 19em;
+            font-family: var(--display); font-size: clamp(1.85rem, 4.6vw, 2.7rem);
+            line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.025em; max-width: 24em;
         }
         .hero p { margin: 0; color: var(--muted); font-size: 1.02rem; max-width: 46em; }
         .explain-strip {
-            display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 20px;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0 22px;
         }
         .explain-card {
-            background: rgba(250, 251, 248, 0.94); border: 1px solid var(--line-2);
-            border-radius: 8px; padding: 12px 14px; font-size: 0.86rem;
+            background: var(--panel); border: 1px solid var(--line);
+            border-radius: 8px; padding: 13px 14px; font-size: 0.88rem;
         }
-        .explain-card strong { display: block; font-family: var(--mono); font-size: 0.76rem; color: var(--olive-soft); text-transform: uppercase; margin-bottom: 3px; }
+        .explain-card strong { display: block; font-family: var(--mono); font-size: 0.76rem; color: var(--cyber); text-transform: uppercase; margin-bottom: 4px; }
         .explain-card span { color: var(--muted); }
         .choice-grid {
-            display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 20px;
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 22px;
         }
         .choice-card {
-            background: var(--panel); border: 1.5px solid var(--line-2); border-radius: 10px;
+            background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px;
             padding: 20px; display: flex; flex-direction: column; gap: 10px;
-            box-shadow: 0 2px 6px rgba(21, 28, 22, 0.05);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
         }
-        .choice-card.is-active { border-color: var(--olive); box-shadow: 0 0 0 2px rgba(47, 79, 54, 0.16); }
-        .choice-kicker { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); text-transform: uppercase; font-weight: 700; }
+        .choice-card.is-active { border-color: var(--cyber); box-shadow: 0 0 0 1px var(--cyber), 0 12px 28px rgba(0, 0, 0, 0.45); }
+        .choice-kicker { font-family: var(--mono); font-size: 0.72rem; color: var(--cyber); text-transform: uppercase; font-weight: 700; }
         .choice-card h2 { font-family: var(--display); margin: 0; font-size: 1.28rem; }
         .choice-card p { margin: 0; color: var(--muted); font-size: 0.92rem; flex: 1; }
         .choice-btn {
-            align-self: flex-start; cursor: pointer; background: var(--olive); color: #fff;
-            border: 1px solid var(--olive-soft); padding: 10px 16px; border-radius: 6px;
+            align-self: flex-start; cursor: pointer; background: var(--cyber); color: #041018;
+            border: 1px solid #67e8f9; padding: 10px 16px; border-radius: 6px;
             font-weight: 700; font-size: 0.9rem; font-family: inherit;
         }
-        .choice-btn:hover { background: var(--olive-bright); }
+        .choice-btn:hover { filter: brightness(1.08); }
         .workspace[hidden] { display: none; }
         .flash {
-            background: #fef3f2; border: 1px solid #f04438; color: var(--danger);
+            background: rgba(127, 29, 29, 0.35); border: 1px solid var(--danger); color: #fecaca;
             padding: 11px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 0.9rem; font-family: var(--mono);
         }
         .dropzone {
             position: relative; display: block; cursor: pointer; overflow: hidden;
-            border: 1.5px dashed var(--line-2); border-radius: 8px; background: rgba(250, 251, 248, 0.94);
+            border: 1.5px dashed var(--line-2); border-radius: 8px; background: var(--panel);
             padding: 28px 20px; text-align: center;
         }
-        .dropzone:hover, .dropzone.dragover { border-color: var(--olive); background: #fff; }
+        .dropzone:hover, .dropzone.dragover { border-color: var(--cyber); background: var(--panel-2); }
         .dropzone .dz-icon {
             width: 40px; height: 40px; margin: 0 auto 8px; border: 1px solid var(--line-2);
             border-radius: 8px; display: flex; align-items: center; justify-content: center;
-            color: var(--olive-soft); font-family: var(--mono); font-weight: 700; background: var(--inset);
+            color: var(--cyber); font-family: var(--mono); font-weight: 700; background: var(--inset);
         }
         .dz-title { font-weight: 650; font-size: 1.02rem; }
         .dz-sub { color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
         .dropzone.scanning::after {
             content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
-            background: linear-gradient(90deg, transparent, var(--olive-bright), transparent);
+            background: linear-gradient(90deg, transparent, var(--cyber), transparent);
             animation: sweep 1.2s linear infinite;
         }
         @keyframes sweep { from { top: 0; } to { top: 100%; } }
         .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
         .scan-btn {
             display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-            background: var(--olive); color: #fff; border: 1px solid var(--olive-soft);
+            background: var(--cyber); color: #041018; border: 1px solid #67e8f9;
             padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 0.92rem; font-family: inherit;
         }
-        .scan-btn:hover { background: var(--olive-bright); }
         .scan-btn:disabled { opacity: .6; cursor: wait; }
         .file-name { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); flex: 1; min-width: 180px; word-break: break-all; }
-        .scan-status { font-family: var(--mono); font-size: 0.8rem; color: var(--olive-soft); min-height: 1.3em; margin-top: 8px; }
+        .scan-status { font-family: var(--mono); font-size: 0.8rem; color: var(--cyber); min-height: 1.3em; margin-top: 8px; }
         .inspector { margin-top: 18px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
         .stack { display: flex; flex-direction: column; gap: 14px; }
-        .module { background: rgba(250, 251, 248, 0.97); border: 1px solid var(--line-2); border-radius: 8px; }
+        .module { background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; }
         .module-head {
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
             padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2);
             border-top-left-radius: 8px; border-top-right-radius: 8px;
         }
-        .module-title { font-family: var(--mono); font-size: 0.78rem; color: var(--olive-soft); font-weight: 700; text-transform: uppercase; }
+        .module-title { font-family: var(--mono); font-size: 0.78rem; color: var(--cyber); font-weight: 700; text-transform: uppercase; }
         .module-body { padding: 14px; }
         .sensor-count { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); }
         .sensor-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
         .sensor-toolbar[hidden] { display: none; }
         .mini-btn {
-            background: var(--inset); color: var(--olive-soft); border: 1px solid var(--line-2);
+            background: var(--inset); color: var(--text); border: 1px solid var(--line-2);
             padding: 5px 11px; border-radius: 4px; font-size: 0.78rem; font-weight: 600;
             cursor: pointer; font-family: var(--mono); text-decoration: none;
         }
-        .mini-btn:hover { border-color: var(--olive); background: #e3eae0; }
+        .mini-btn:hover { border-color: var(--cyber); color: var(--cyber); }
         .sensor-toolbar .sensor-count { margin-left: auto; }
-        .canvas-drawer { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 6px; background: #141915; overflow: hidden; }
+        .canvas-drawer { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 6px; background: #05080c; overflow: hidden; }
         .canvas-drawer-bar {
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
             padding: 6px 10px; background: var(--inset); border-bottom: 1px solid var(--line);
@@ -177,7 +177,7 @@
         #overlayCanvas { display: block; width: 100%; height: auto; cursor: crosshair; }
         .manual-box-panel { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
         .manual-box-grid { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: center; margin-top: 6px; }
-        .manual-box-grid input { width: 100%; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-family: var(--mono); font-size: 0.78rem; background: #fff; }
+        .manual-box-grid input { width: 100%; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-family: var(--mono); font-size: 0.78rem; background: #070b10; color: var(--text); }
         .sensor-groups { display: flex; flex-direction: column; gap: 8px; }
         .empty-note { color: var(--muted); font-size: 0.88rem; }
         .sensor-group-card { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -185,44 +185,44 @@
         .group-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-width: 170px; font-size: 0.9rem; font-weight: 600; }
         .group-actions { display: flex; align-items: center; gap: 8px; }
         .sensor-mode-select { width: auto; min-width: 110px; padding: 5px 8px; font-size: 0.8rem; font-family: var(--mono); }
-        .detail-btn { background: #fff; color: var(--muted); border: 1px solid var(--line-2); border-radius: 4px; padding: 5px 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer; font-family: var(--mono); }
-        .sensor-sublist { display: none; flex-direction: column; gap: 6px; padding: 8px 12px 10px 36px; border-top: 1px solid var(--line); background: #fff; }
+        .detail-btn { background: var(--panel); color: var(--muted); border: 1px solid var(--line-2); border-radius: 4px; padding: 5px 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer; font-family: var(--mono); }
+        .sensor-sublist { display: none; flex-direction: column; gap: 6px; padding: 8px 12px 10px 36px; border-top: 1px solid var(--line); background: var(--panel); }
         .sensor-sublist.open { display: flex; }
         .sensor-subrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.84rem; }
         .sensor-subrow label, .group-toggle, .checkbox-group label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
         .controls-group + .controls-group { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
         .controls-group > label, .group-title { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; }
         .hint { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; }
-        select { width: 100%; background: #fff; color: var(--text); border: 1px solid var(--line-2); padding: 9px 10px; border-radius: 5px; font-size: 0.9rem; }
-        input[type="range"] { width: 100%; accent-color: var(--olive); }
+        select { width: 100%; background: var(--inset); color: var(--text); border: 1px solid var(--line-2); padding: 9px 10px; border-radius: 5px; font-size: 0.9rem; }
+        input[type="range"] { width: 100%; accent-color: var(--cyber); }
         .checkbox-group { display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem; }
-        #slider-val { font-family: var(--mono); color: var(--olive-soft); font-weight: 700; }
-        .action-btn { width: 100%; margin-top: 14px; background: var(--emerald); color: #fff; border: 1px solid #135435; padding: 13px; font-size: 1rem; font-weight: 700; border-radius: 6px; cursor: pointer; }
+        #slider-val { font-family: var(--mono); color: var(--cyber); font-weight: 700; }
+        .action-btn { width: 100%; margin-top: 14px; background: var(--emerald); color: #03130d; border: 1px solid #34d399; padding: 13px; font-size: 1rem; font-weight: 700; border-radius: 6px; cursor: pointer; }
         .pdf-section { margin-top: 0; }
         .pdf-grid { display: grid; grid-template-columns: 220px 1fr; gap: 12px; align-items: start; margin-top: 10px; }
         .pdf-queue { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
         .pdf-queue li { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--inset); cursor: pointer; font-size: 0.82rem; }
-        .pdf-queue li.active { border-color: var(--olive); background: #fff; font-weight: 600; }
-        .pdf-frame { width: 100%; height: 420px; border: 1px solid var(--line); border-radius: 6px; background: #fff; display: block; }
+        .pdf-queue li.active { border-color: var(--cyber); background: var(--panel-2); font-weight: 600; }
+        .pdf-frame { width: 100%; height: 420px; border: 1px solid var(--line); border-radius: 6px; background: #0a1017; display: block; }
         .pdf-cand-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow: auto; }
         .pdf-cand-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--inset); font-size: 0.82rem; }
-        .pdf-receipt { margin-top: 10px; background: #141915; color: #e4eee6; border-radius: 6px; padding: 10px 12px; font-family: var(--mono); font-size: 0.74rem; white-space: pre-wrap; }
+        .pdf-receipt { margin-top: 10px; background: #05080c; color: #a7f3d0; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; font-family: var(--mono); font-size: 0.74rem; white-space: pre-wrap; }
         .result { margin-top: 26px; }
         .result-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
         .result h2 { font-family: var(--display); font-size: 1.2rem; margin: 0; }
-        .src-chip { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); background: #fff; border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 9px; }
-        .slider-container { position: relative; width: 100%; overflow: hidden; border-radius: 8px; border: 1.5px solid var(--line-2); background: #141915; user-select: none; }
+        .src-chip { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); background: var(--panel); border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 9px; }
+        .slider-container { position: relative; width: 100%; overflow: hidden; border-radius: 8px; border: 1.5px solid var(--line-2); background: #05080c; user-select: none; }
         .slider-container #beforeImg { width: 100%; height: auto; display: block; }
         .slider-after { position: absolute; top: 0; left: 0; width: 50%; height: 100%; overflow: hidden; pointer-events: none; }
         .slider-after #afterImg { position: absolute; top: 0; left: 0; height: 100%; width: 100%; object-fit: cover; max-width: none; display: block; }
-        .slider-divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--olive-bright); transform: translateX(-50%); pointer-events: none; z-index: 2; }
-        .slider-divider::after { content: "<->"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 32px; border-radius: 16px; background: #fff; color: var(--olive-soft); border: 1.5px solid var(--olive); display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: var(--mono); font-weight: 700; }
+        .slider-divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--cyber); transform: translateX(-50%); pointer-events: none; z-index: 2; }
+        .slider-divider::after { content: "<->"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 32px; border-radius: 16px; background: var(--panel-2); color: var(--cyber); border: 1.5px solid var(--cyber); display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: var(--mono); font-weight: 700; }
         .slider-range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; z-index: 3; }
         .metrics-card { background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 16px; margin-top: 14px; font-size: 0.92rem; }
         .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
         .download-btn, .report-btn { flex: 1; min-width: 200px; text-align: center; padding: 12px; border-radius: 6px; font-weight: 650; text-decoration: none; font-size: 0.92rem; }
-        .download-btn { background: var(--olive); color: #fff; }
-        .report-btn { background: #fff; color: var(--olive-soft); border: 1px solid var(--line-2); }
+        .download-btn { background: var(--cyber); color: #041018; }
+        .report-btn { background: var(--panel); color: var(--text); border: 1px solid var(--line-2); }
         .footer { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 28px; }
         @media (max-width: 760px) {
             body { padding: 0 12px 30px; }
@@ -238,19 +238,19 @@
             <img src="{{ url_for('static', filename='logo.png') }}" alt="NullTraceX logo" width="30" height="30">
             <span class="brand-name">NullTraceX</span>
         </div>
-        <span class="status-pill"><span class="dot"></span>scanner ready</span>
+        <span class="status-pill"><span class="dot"></span>shield ready</span>
     </header>
 
     <section class="hero">
-        <span class="hero-tag">Privacy-First Redaction</span>
-        <h1>Redact what leaks. Keep the document usable.</h1>
-        <p>NullTraceX helps you inspect and remove hidden GPS/EXIF metadata, faces, license plates, and sensitive IDs before sharing—using local OCR, OpenCV, and permanent PyMuPDF redaction.</p>
+        <span class="hero-tag">Zero-Cloud-AI Privacy</span>
+        <h1>Once a photo or PDF hits the cloud, you're asking strangers to promise they won't train on it.</h1>
+        <p>Strip hidden location tags, faces, number plates, and sensitive IDs before a file ever leaves your control—with permanent redaction and tamper-check receipts.</p>
     </section>
 
-    <section class="explain-strip" aria-label="How NullTraceX works">
-        <div class="explain-card"><strong>1. Detect</strong><span>Scans EXIF/GPS, faces, plates, and regex/OCR PII patterns.</span></div>
-        <div class="explain-card"><strong>2. Policy Control</strong><span>Auto-flags high-risk fields and lets you review ambiguous items.</span></div>
-        <div class="explain-card"><strong>3. Permanent Export</strong><span>Strips metadata and emits SHA-256 integrity receipts.</span></div>
+    <section class="explain-strip" aria-label="Why NullTraceX matters">
+        <div class="explain-card"><strong>Stop Accidental Leaks</strong><span>Catch GPS coordinates, faces, plates, and IDs before posting or forwarding.</span></div>
+        <div class="explain-card"><strong>Stay in Control</strong><span>Auto-hide high-risk fields while keeping full review over edge cases.</span></div>
+        <div class="explain-card"><strong>Share With Proof</strong><span>Export clean files with SHA-256 verification receipts for audits.</span></div>
     </section>
 
     {% with messages = get_flashed_messages() %}
@@ -265,13 +265,13 @@
         <article class="choice-card" id="cardPhotoChoice">
             <span class="choice-kicker">Option 01 · Images</span>
             <h2>Photo Shield &amp; Blur</h2>
-            <p>Check a JPG, PNG, or WebP for faces, plates, and text leaks. Pixelate, blur, apply a noise shield, and strip EXIF/GPS tags.</p>
+            <p>Protect social posts, listings, and screenshots. Blur or pixelate faces, plates, and text—and wipe hidden EXIF/GPS tags.</p>
             <button type="button" class="choice-btn" id="openPhotoBtn" onclick="selectWorkspace('photo')">Open Photo Shield</button>
         </article>
         <article class="choice-card" id="cardPdfChoice">
             <span class="choice-kicker">Option 02 · Documents</span>
             <h2>PDF Batch Redaction</h2>
-            <p>Upload up to 5 PDFs under Invoice, KYC, or General policy, review candidates, and download a redacted ZIP with <code>receipt.json</code>.</p>
+            <p>Clean up to 5 invoices, IDs, or forms at once under Invoice, KYC, or General policy, then download a ZIP with <code>receipt.json</code>.</p>
             <button type="button" class="choice-btn" id="openPdfBtn" onclick="selectWorkspace('pdf')">Open PDF Redaction</button>
         </article>
     </section>
@@ -379,10 +379,10 @@
                     <option value="general">General Policy</option>
                 </select>
                 <button type="button" class="scan-btn" id="pdfPreviewBtn" style="padding:8px 14px;font-size:0.86rem;" disabled>Scan PDFs</button>
-                <button type="button" class="mini-btn" id="pdfRedactBtn" style="padding:8px 14px;background:var(--emerald);color:#fff;border-color:#135435;" disabled>Redact &amp; Download ZIP</button>
+                <button type="button" class="mini-btn" id="pdfRedactBtn" style="padding:8px 14px;background:var(--emerald);color:#03130d;border-color:#34d399;font-weight:700;" disabled>Redact &amp; Download ZIP</button>
                 <a id="pdfOpenTabBtn" class="mini-btn" href="#" target="_blank" rel="noopener" style="display:none;padding:8px 12px;">Open PDF in tab</a>
             </div>
-            <div id="pdfStatus" class="scan-status" role="status" aria-live="polite">Select up to 5 PDFs to preview candidates and apply permanent PyMuPDF redactions + SHA-256 receipts.</div>
+            <div id="pdfStatus" class="scan-status" role="status" aria-live="polite">Select up to 5 PDFs to preview candidates and download a redacted ZIP + receipt.</div>
             <div class="pdf-grid">
                 <ul id="pdfQueue" class="pdf-queue"></ul>
                 <div>
@@ -421,7 +421,7 @@
     </section>
     {% endif %}
 
-    <p class="footer">NullTraceX · Always verify redacted outputs before sharing.</p>
+    <p class="footer">NullTraceX · Keep the proof, deny the training set.</p>
 </main>
 
 <script id="scanned-sensors-data" type="application/json">{{ (detected_sensors or []) | tojson }}</script>
@@ -501,13 +501,13 @@
             if (!Array.isArray(s.bbox) || s.bbox.length < 4) return;
             const active = s.selected !== false;
             ctx.lineWidth = active ? 2 : 1;
-            ctx.strokeStyle = active ? '#196b45' : 'rgba(255,255,255,0.5)';
-            ctx.fillStyle = active ? 'rgba(25, 107, 69, 0.18)' : 'rgba(255, 255, 255, 0.06)';
+            ctx.strokeStyle = active ? '#22d3ee' : 'rgba(255,255,255,0.45)';
+            ctx.fillStyle = active ? 'rgba(34, 211, 238, 0.18)' : 'rgba(255, 255, 255, 0.06)';
             ctx.fillRect(s.bbox[0] * sx, s.bbox[1] * sy, s.bbox[2] * sx, s.bbox[3] * sy);
             ctx.strokeRect(s.bbox[0] * sx, s.bbox[1] * sy, s.bbox[2] * sx, s.bbox[3] * sy);
         });
         if (isDraggingBox && dragStart && dragCurrent) {
-            ctx.strokeStyle = '#e6b84c';
+            ctx.strokeStyle = '#f59e0b';
             ctx.strokeRect(Math.min(dragStart.x, dragCurrent.x), Math.min(dragStart.y, dragCurrent.y), Math.abs(dragCurrent.x - dragStart.x), Math.abs(dragCurrent.y - dragStart.y));
         }
     }
