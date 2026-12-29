@@ -1,29 +1,28 @@
-```html
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#eef2ec">
-    <title>Hide Phone Number, Face &amp; GPS in Photos - Free | NullTraceX</title>
-    <meta name="description" content="Can AI read your photo? Hide phone numbers, faces, ID details, number plates and GPS location in seconds. Free online photo privacy tool.">
-    <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, hide ID card details, protect photo from AI, photo privacy tool">
+    <title>NullTraceX — Hide Faces, Plates, GPS &amp; PDF PII | Free Tool</title>
+    <meta name="description" content="Spot and remove hidden GPS/EXIF metadata, faces, license plates, and sensitive PDF fields with permanent redaction and SHA-256 receipts.">
+    <meta name="keywords" content="hide phone number in photo, blur face in photo, remove GPS location from photo, remove EXIF data, blur license plate, PDF redaction tool, SHA-256 receipt">
     <meta name="robots" content="index, follow">
-    <link rel="canonical" href="[https://www.nulltracex.cv/](https://www.nulltracex.cv/)">
+    <link rel="canonical" href="https://www.nulltracex.cv/">
     <link rel="icon" href="{{ url_for('static', filename='logo.png') }}">
     <meta name="google-site-verification" content="wXaFx1PpG0rkv9nQwW-DwvBaI0usMakJdstNTnjF674">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="[https://www.nulltracex.cv/](https://www.nulltracex.cv/)">
-    <meta property="og:title" content="Before you share that photo, see what it leaks.">
-    <meta property="og:description" content="Spot hidden GPS, IDs, number plates, and faces-and remove only what shouldn't leave the room.">
-    <meta property="og:image" content="[https://www.nulltracex.cv/static/logo.png](https://www.nulltracex.cv/static/logo.png)">
+    <meta property="og:url" content="https://www.nulltracex.cv/">
+    <meta property="og:title" content="NullTraceX — Photo Shield &amp; PDF Batch Redaction">
+    <meta property="og:description" content="Before you share a photo or PDF batch, see what leaks and remove only what should not leave the room.">
+    <meta property="og:image" content="https://www.nulltracex.cv/static/logo.png">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Before you share that photo, see what it leaks.">
-    <meta name="twitter:description" content="Spot hidden GPS, IDs, number plates, and faces-and remove only what shouldn't leave the room.">
-    <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)">
-    <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin>
-    <link href="[https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap](https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap)" rel="stylesheet">
+    <meta name="twitter:title" content="NullTraceX — Photo Shield &amp; PDF Batch Redaction">
+    <meta name="twitter:description" content="Spot hidden GPS, IDs, number plates, and faces—or redact up to 5 PDFs with SHA-256 receipts.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg: #eef2ec;
@@ -52,19 +51,12 @@
             background-color: var(--bg);
             background-image:
                 radial-gradient(ellipse 680px 420px at 92% 8%, rgba(47, 79, 54, 0.08), transparent 70%),
-                repeating-radial-gradient(circle at 88% 14%, rgba(47, 79, 54, 0.065) 0 1px, transparent 1px 44px),
                 linear-gradient(rgba(47, 79, 54, 0.045) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(47, 79, 54, 0.045) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+            background-size: 100% 100%, 64px 64px, 64px 64px;
             background-attachment: fixed;
         }
-        body::before {
-            content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
-            background:
-                linear-gradient(to right, rgba(47, 79, 54, 0.14) 14px, transparent 14px) 0 0 / 100% 6px no-repeat,
-                linear-gradient(to left, rgba(47, 79, 54, 0.14) 14px, transparent 14px) 100% 100% / 100% 6px no-repeat;
-        }
-        .shell { position: relative; z-index: 1; width: 100%; max-width: 940px; margin: 0 auto; }
+        .shell { width: 100%; max-width: 940px; margin: 0 auto; }
         :focus-visible { outline: 2px solid var(--olive); outline-offset: 2px; }
         .visually-hidden {
             position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
@@ -76,46 +68,69 @@
         }
         .brand { display: flex; align-items: center; gap: 10px; }
         .brand img { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; border: 1px solid var(--line-2); background: #fff; }
-        .brand-name { font-family: var(--display); font-weight: 700; font-size: 1.02rem; letter-spacing: -0.01em; }
+        .brand-name { font-family: var(--display); font-weight: 700; font-size: 1.02rem; }
         .status-pill {
             font-family: var(--mono); font-size: 0.74rem; color: var(--emerald);
             border: 1px solid rgba(25, 107, 69, 0.35); background: rgba(25, 107, 69, 0.08);
             padding: 3px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 7px; font-weight: 600;
         }
         .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); display: inline-block; }
-        .hero { padding: 38px 0 22px; }
+        .hero { padding: 30px 0 18px; }
         .hero-tag {
             display: inline-block; font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase;
             letter-spacing: 0.8px; color: var(--olive-soft); background: rgba(47, 79, 54, 0.09);
             border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 9px; margin-bottom: 10px;
         }
         .hero h1 {
-            font-family: var(--display);
-            font-size: clamp(1.9rem, 5vw, 2.95rem); line-height: 1.08; margin: 0 0 12px;
-            letter-spacing: -0.03em; font-weight: 700; max-width: 17em; color: var(--text);
+            font-family: var(--display); font-size: clamp(1.9rem, 4.8vw, 2.75rem);
+            line-height: 1.08; margin: 0 0 10px; letter-spacing: -0.03em; max-width: 19em;
         }
-        .hero p { margin: 0; color: var(--muted); font-size: 1.04rem; max-width: 42em; }
+        .hero p { margin: 0; color: var(--muted); font-size: 1.02rem; max-width: 46em; }
+        .explain-strip {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 20px;
+        }
+        .explain-card {
+            background: rgba(250, 251, 248, 0.94); border: 1px solid var(--line-2);
+            border-radius: 8px; padding: 12px 14px; font-size: 0.86rem;
+        }
+        .explain-card strong { display: block; font-family: var(--mono); font-size: 0.76rem; color: var(--olive-soft); text-transform: uppercase; margin-bottom: 3px; }
+        .explain-card span { color: var(--muted); }
+        .choice-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 20px;
+        }
+        .choice-card {
+            background: var(--panel); border: 1.5px solid var(--line-2); border-radius: 10px;
+            padding: 20px; display: flex; flex-direction: column; gap: 10px;
+            box-shadow: 0 2px 6px rgba(21, 28, 22, 0.05);
+        }
+        .choice-card.is-active { border-color: var(--olive); box-shadow: 0 0 0 2px rgba(47, 79, 54, 0.16); }
+        .choice-kicker { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); text-transform: uppercase; font-weight: 700; }
+        .choice-card h2 { font-family: var(--display); margin: 0; font-size: 1.28rem; }
+        .choice-card p { margin: 0; color: var(--muted); font-size: 0.92rem; flex: 1; }
+        .choice-btn {
+            align-self: flex-start; cursor: pointer; background: var(--olive); color: #fff;
+            border: 1px solid var(--olive-soft); padding: 10px 16px; border-radius: 6px;
+            font-weight: 700; font-size: 0.9rem; font-family: inherit;
+        }
+        .choice-btn:hover { background: var(--olive-bright); }
+        .workspace[hidden] { display: none; }
         .flash {
-            background: #fef3f2; border: 1px solid #f04438;
-            color: var(--danger); padding: 11px 14px; border-radius: 6px; margin-bottom: 16px;
-            font-size: 0.9rem; font-family: var(--mono);
+            background: #fef3f2; border: 1px solid #f04438; color: var(--danger);
+            padding: 11px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 0.9rem; font-family: var(--mono);
         }
         .dropzone {
             position: relative; display: block; cursor: pointer; overflow: hidden;
             border: 1.5px dashed var(--line-2); border-radius: 8px; background: rgba(250, 251, 248, 0.94);
-            padding: 34px 20px; text-align: center; transition: border-color .15s ease, background .15s ease;
-            box-shadow: 0 1px 2px rgba(22, 29, 23, 0.05);
+            padding: 28px 20px; text-align: center;
         }
-        .dropzone:hover, .dropzone.dragover, .dropzone:focus-within {
-            border-color: var(--olive); background: #ffffff;
-        }
+        .dropzone:hover, .dropzone.dragover { border-color: var(--olive); background: #fff; }
         .dropzone .dz-icon {
-            width: 44px; height: 44px; margin: 0 auto 10px; border: 1px solid var(--line-2);
+            width: 40px; height: 40px; margin: 0 auto 8px; border: 1px solid var(--line-2);
             border-radius: 8px; display: flex; align-items: center; justify-content: center;
-            color: var(--olive-soft); font-size: 1.25rem; font-family: var(--mono); font-weight: 700; background: var(--inset);
+            color: var(--olive-soft); font-family: var(--mono); font-weight: 700; background: var(--inset);
         }
-        .dz-title { font-weight: 650; font-size: 1.05rem; }
-        .dz-sub { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+        .dz-title { font-weight: 650; font-size: 1.02rem; }
+        .dz-sub { color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
         .dropzone.scanning::after {
             content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
             background: linear-gradient(90deg, transparent, var(--olive-bright), transparent);
@@ -125,31 +140,22 @@
         .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
         .scan-btn {
             display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-            background: var(--olive); color: #ffffff; border: 1px solid var(--olive-soft);
-            padding: 11px 20px; border-radius: 6px; font-weight: 700; font-size: 0.95rem; font-family: inherit;
+            background: var(--olive); color: #fff; border: 1px solid var(--olive-soft);
+            padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 0.92rem; font-family: inherit;
         }
         .scan-btn:hover { background: var(--olive-bright); }
         .scan-btn:disabled { opacity: .6; cursor: wait; }
         .file-name { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); flex: 1; min-width: 180px; word-break: break-all; }
-        .file-name strong { color: var(--text); font-weight: 600; }
         .scan-status { font-family: var(--mono); font-size: 0.8rem; color: var(--olive-soft); min-height: 1.3em; margin-top: 8px; }
-        .telemetry {
-            display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 18px 0 0; padding: 0;
-            list-style: none; border: 1px solid var(--line-2); border-radius: 8px; background: rgba(250, 251, 248, 0.96); overflow: hidden;
-        }
-        .telemetry li { padding: 11px 14px; border-right: 1px solid var(--line); }
-        .telemetry li:last-child { border-right: 0; }
-        .tel-name { display: block; font-size: 0.84rem; font-weight: 600; }
-        .tel-state { font-family: var(--mono); font-size: 0.72rem; color: var(--emerald); display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; font-weight: 600; }
-        .inspector { margin-top: 22px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
+        .inspector { margin-top: 18px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
         .stack { display: flex; flex-direction: column; gap: 14px; }
-        .module { background: rgba(250, 251, 248, 0.97); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 1px 2px rgba(22, 29, 23, 0.04); }
+        .module { background: rgba(250, 251, 248, 0.97); border: 1px solid var(--line-2); border-radius: 8px; }
         .module-head {
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
             padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2);
             border-top-left-radius: 8px; border-top-right-radius: 8px;
         }
-        .module-title { font-family: var(--mono); font-size: 0.8rem; color: var(--olive-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+        .module-title { font-family: var(--mono); font-size: 0.78rem; color: var(--olive-soft); font-weight: 700; text-transform: uppercase; }
         .module-body { padding: 14px; }
         .sensor-count { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); }
         .sensor-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
@@ -161,10 +167,7 @@
         }
         .mini-btn:hover { border-color: var(--olive); background: #e3eae0; }
         .sensor-toolbar .sensor-count { margin-left: auto; }
-        .canvas-drawer {
-            margin-bottom: 10px; border: 1px solid var(--line); border-radius: 6px;
-            background: #141915; overflow: hidden;
-        }
+        .canvas-drawer { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 6px; background: #141915; overflow: hidden; }
         .canvas-drawer-bar {
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
             padding: 6px 10px; background: var(--inset); border-bottom: 1px solid var(--line);
@@ -172,68 +175,30 @@
         }
         .canvas-drawer-actions { display: flex; align-items: center; gap: 6px; }
         #overlayCanvas { display: block; width: 100%; height: auto; cursor: crosshair; }
-        .manual-box-panel {
-            background: var(--inset); border: 1px solid var(--line); border-radius: 6px;
-            padding: 10px 12px; margin-bottom: 10px;
-        }
-        .manual-box-grid {
-            display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: center; margin-top: 6px;
-        }
-        .manual-box-grid input {
-            width: 100%; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 4px;
-            font-family: var(--mono); font-size: 0.78rem; background: #fff;
-        }
+        .manual-box-panel { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+        .manual-box-grid { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: center; margin-top: 6px; }
+        .manual-box-grid input { width: 100%; padding: 6px 8px; border: 1px solid var(--line-2); border-radius: 4px; font-family: var(--mono); font-size: 0.78rem; background: #fff; }
         .sensor-groups { display: flex; flex-direction: column; gap: 8px; }
         .empty-note { color: var(--muted); font-size: 0.88rem; }
         .sensor-group-card { background: var(--inset); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-        .sensor-group-card[data-group="plate"] { border-color: rgba(154, 91, 0, 0.45); background: #fcfaf5; }
-        .sensor-group-card[data-group="manual"] { border-color: rgba(47, 79, 54, 0.45); background: #f5f9f4; }
-        .mode-pill {
-            font-family: var(--mono); font-size: 0.68rem; padding: 2px 6px; border-radius: 4px;
-            background: var(--panel-2); color: var(--olive-soft); border: 1px solid var(--line);
-        }
-        .sensor-group-head {
-            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px;
-        }
-        .group-toggle {
-            display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-width: 170px;
-            font-size: 0.9rem; font-weight: 600;
-        }
+        .sensor-group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; }
+        .group-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-width: 170px; font-size: 0.9rem; font-weight: 600; }
         .group-actions { display: flex; align-items: center; gap: 8px; }
         .sensor-mode-select { width: auto; min-width: 110px; padding: 5px 8px; font-size: 0.8rem; font-family: var(--mono); }
-        .detail-btn {
-            background: #ffffff; color: var(--muted); border: 1px solid var(--line-2);
-            border-radius: 4px; padding: 5px 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer; font-family: var(--mono);
-        }
-        .detail-btn:hover { color: var(--text); border-color: var(--olive); }
-        .sensor-sublist {
-            display: none; flex-direction: column; gap: 6px; padding: 8px 12px 10px 36px;
-            border-top: 1px solid var(--line); background: #ffffff;
-        }
+        .detail-btn { background: #fff; color: var(--muted); border: 1px solid var(--line-2); border-radius: 4px; padding: 5px 9px; font-size: 0.76rem; font-weight: 600; cursor: pointer; font-family: var(--mono); }
+        .sensor-sublist { display: none; flex-direction: column; gap: 6px; padding: 8px 12px 10px 36px; border-top: 1px solid var(--line); background: #fff; }
         .sensor-sublist.open { display: flex; }
         .sensor-subrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.84rem; }
-        .sensor-subrow label { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text); }
-        .sensor-subrow input { width: 15px; height: 15px; accent-color: var(--olive); cursor: pointer; }
-        .group-toggle input, .checkbox-group input { width: 17px; height: 17px; accent-color: var(--olive); cursor: pointer; flex-shrink: 0; }
-        .controls-group + .controls-group { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+        .sensor-subrow label, .group-toggle, .checkbox-group label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .controls-group + .controls-group { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
         .controls-group > label, .group-title { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; }
         .hint { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; }
-        select {
-            width: 100%; background: #ffffff; color: var(--text); border: 1px solid var(--line-2);
-            padding: 9px 10px; border-radius: 5px; font-size: 0.9rem; font-family: inherit;
-        }
+        select { width: 100%; background: #fff; color: var(--text); border: 1px solid var(--line-2); padding: 9px 10px; border-radius: 5px; font-size: 0.9rem; }
         input[type="range"] { width: 100%; accent-color: var(--olive); }
         .checkbox-group { display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem; }
-        .checkbox-group label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
         #slider-val { font-family: var(--mono); color: var(--olive-soft); font-weight: 700; }
-        .action-btn {
-            width: 100%; margin-top: 16px; background: var(--emerald); color: #ffffff;
-            border: 1px solid #135435; padding: 14px; font-size: 1rem; font-weight: 700;
-            border-radius: 6px; cursor: pointer; font-family: inherit;
-        }
-        .action-btn:hover { filter: brightness(1.06); }
-        .action-btn:disabled { opacity: .7; cursor: wait; }
-        .pdf-section { margin-top: 24px; }
+        .action-btn { width: 100%; margin-top: 14px; background: var(--emerald); color: #fff; border: 1px solid #135435; padding: 13px; font-size: 1rem; font-weight: 700; border-radius: 6px; cursor: pointer; }
+        .pdf-section { margin-top: 0; }
         .pdf-grid { display: grid; grid-template-columns: 220px 1fr; gap: 12px; align-items: start; margin-top: 10px; }
         .pdf-queue { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
         .pdf-queue li { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--inset); cursor: pointer; font-size: 0.82rem; }
@@ -242,81 +207,27 @@
         .pdf-cand-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow: auto; }
         .pdf-cand-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--inset); font-size: 0.82rem; }
         .pdf-receipt { margin-top: 10px; background: #141915; color: #e4eee6; border-radius: 6px; padding: 10px 12px; font-family: var(--mono); font-size: 0.74rem; white-space: pre-wrap; }
-        .result { margin-top: 30px; }
+        .result { margin-top: 26px; }
         .result-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
         .result h2 { font-family: var(--display); font-size: 1.2rem; margin: 0; }
-        .src-chip { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); background: #ffffff; border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 9px; word-break: break-all; }
-        .slider-container {
-            position: relative; width: 100%; overflow: hidden; border-radius: 8px;
-            border: 1.5px solid var(--line-2); background: #141915; user-select: none; -webkit-user-select: none;
-            box-shadow: 0 8px 24px rgba(21, 28, 22, 0.08);
-        }
-        .slider-container #beforeImg { width: 100%; height: auto; display: block; filter: contrast(1.04) saturate(1.03); }
+        .src-chip { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); background: #fff; border: 1px solid var(--line-2); border-radius: 4px; padding: 3px 9px; }
+        .slider-container { position: relative; width: 100%; overflow: hidden; border-radius: 8px; border: 1.5px solid var(--line-2); background: #141915; user-select: none; }
+        .slider-container #beforeImg { width: 100%; height: auto; display: block; }
         .slider-after { position: absolute; top: 0; left: 0; width: 50%; height: 100%; overflow: hidden; pointer-events: none; }
-        .slider-after #afterImg { position: absolute; top: 0; left: 0; height: 100%; width: 100%; object-fit: cover; max-width: none; display: block; filter: contrast(1.04) saturate(1.03); }
-        .slider-divider {
-            position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--olive-bright);
-            transform: translateX(-50%); box-shadow: 0 0 8px rgba(0,0,0,.45); pointer-events: none; z-index: 2;
-        }
-        .slider-divider::after {
-            content: "<->"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            width: 34px; height: 32px; border-radius: 16px; background: #ffffff; color: var(--olive-soft);
-            border: 1.5px solid var(--olive); display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: var(--mono); font-weight: 700;
-        }
-        .hud-pill {
-            position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: none;
-            display: inline-flex; align-items: stretch; font-family: var(--mono); font-size: 0.72rem; font-weight: 700;
-            border: 1px solid var(--line-2); border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.94);
-        }
-        .hud-pill span { padding: 3px 10px; }
-        .hud-pill .seg-after { color: var(--emerald); border-right: 1px solid var(--line-2); }
-        .hud-pill .seg-before { color: var(--amber); }
-        .side-tag {
-            position: absolute; bottom: 10px; z-index: 4; pointer-events: none;
-            font-family: var(--mono); font-size: 0.7rem; font-weight: 700;
-            padding: 3px 8px; border-radius: 4px; letter-spacing: 0.04em;
-            border: 1px solid rgba(255, 255, 255, 0.35); backdrop-filter: blur(4px);
-        }
-        .side-tag.tag-after { left: 10px; background: rgba(25, 107, 69, 0.9); color: #fff; }
-        .side-tag.tag-before { right: 10px; background: rgba(21, 28, 22, 0.78); color: #f6f8f5; }
-        .slider-range {
-            position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0;
-            opacity: 0; cursor: ew-resize; z-index: 3; touch-action: pan-y;
-        }
-        .slider-help { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 7px; }
-        .metrics-card { background: rgba(250, 251, 248, 0.97); border: 1px solid var(--line-2); border-radius: 8px; padding: 16px; margin-top: 16px; font-size: 0.92rem; }
-        .metrics-card h3 { margin: 0 0 8px; font-family: var(--mono); color: var(--olive-soft); font-size: 0.85rem; text-transform: uppercase; }
-        .metrics-card p { margin: 4px 0; }
-        .check-first {
-            margin-top: 12px; padding: 10px 12px; border-radius: 6px; font-size: 0.86rem;
-            background: #fffbeb; border: 1px solid #e6b84c; color: #6e4400;
-        }
-        .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-        .download-btn, .report-btn {
-            flex: 1; min-width: 200px; text-align: center; padding: 12px; border-radius: 6px;
-            font-weight: 650; text-decoration: none; font-size: 0.92rem;
-        }
-        .download-btn { background: var(--olive); color: #ffffff; }
-        .report-btn { background: #ffffff; color: var(--olive-soft); border: 1px solid var(--line-2); }
-        .download-btn:hover, .report-btn:hover { filter: brightness(1.06); }
-        .heads-up {
-            margin-top: 24px; padding: 12px 16px; border-radius: 6px; font-size: 0.86rem; color: #6e4400;
-            background: rgba(255, 251, 235, 0.95); border: 1px solid #e6b84c;
-        }
-        .heads-up strong { color: #4a2d00; }
-        .footer { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 24px; }
+        .slider-after #afterImg { position: absolute; top: 0; left: 0; height: 100%; width: 100%; object-fit: cover; max-width: none; display: block; }
+        .slider-divider { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--olive-bright); transform: translateX(-50%); pointer-events: none; z-index: 2; }
+        .slider-divider::after { content: "<->"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 32px; border-radius: 16px; background: #fff; color: var(--olive-soft); border: 1.5px solid var(--olive); display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: var(--mono); font-weight: 700; }
+        .slider-range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; z-index: 3; }
+        .metrics-card { background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; padding: 16px; margin-top: 14px; font-size: 0.92rem; }
+        .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+        .download-btn, .report-btn { flex: 1; min-width: 200px; text-align: center; padding: 12px; border-radius: 6px; font-weight: 650; text-decoration: none; font-size: 0.92rem; }
+        .download-btn { background: var(--olive); color: #fff; }
+        .report-btn { background: #fff; color: var(--olive-soft); border: 1px solid var(--line-2); }
+        .footer { text-align: center; font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-top: 28px; }
         @media (max-width: 760px) {
             body { padding: 0 12px 30px; }
-            .inspector, .pdf-grid { grid-template-columns: 1fr; }
-            .telemetry { grid-template-columns: 1fr 1fr; }
-            .telemetry li:nth-child(2) { border-right: 0; }
-            .telemetry li:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
-            .hero { padding-top: 28px; }
+            .explain-strip, .choice-grid, .inspector, .pdf-grid { grid-template-columns: 1fr; }
             .manual-box-grid { grid-template-columns: 1fr 1fr; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            html { scroll-behavior: auto; }
-            * { transition: none !important; animation: none !important; }
         }
     </style>
 </head>
@@ -329,11 +240,19 @@
         </div>
         <span class="status-pill"><span class="dot"></span>scanner ready</span>
     </header>
-    <div class="hero">
-        <span class="hero-tag">A Shield to Protect, Not Destroy</span>
-        <h1>Before you share that photo, see what it leaks.</h1>
-        <p>Spot hidden GPS, IDs, number plates, and faces-and remove only what shouldn't leave the room.</p>
-    </div>
+
+    <section class="hero">
+        <span class="hero-tag">Privacy-First Redaction</span>
+        <h1>Redact what leaks. Keep the document usable.</h1>
+        <p>NullTraceX helps you inspect and remove hidden GPS/EXIF metadata, faces, license plates, and sensitive IDs before sharing—using local OCR, OpenCV, and permanent PyMuPDF redaction.</p>
+    </section>
+
+    <section class="explain-strip" aria-label="How NullTraceX works">
+        <div class="explain-card"><strong>1. Detect</strong><span>Scans EXIF/GPS, faces, plates, and regex/OCR PII patterns.</span></div>
+        <div class="explain-card"><strong>2. Policy Control</strong><span>Auto-flags high-risk fields and lets you review ambiguous items.</span></div>
+        <div class="explain-card"><strong>3. Permanent Export</strong><span>Strips metadata and emits SHA-256 integrity receipts.</span></div>
+    </section>
+
     {% with messages = get_flashed_messages() %}
       {% if messages %}
         {% for message in messages %}
@@ -341,7 +260,23 @@
         {% endfor %}
       {% endif %}
     {% endwith %}
-    <section id="tool" aria-label="Photo privacy tool">
+
+    <section class="choice-grid" aria-label="Choose a tool">
+        <article class="choice-card" id="cardPhotoChoice">
+            <span class="choice-kicker">Option 01 · Images</span>
+            <h2>Photo Shield &amp; Blur</h2>
+            <p>Check a JPG, PNG, or WebP for faces, plates, and text leaks. Pixelate, blur, apply a noise shield, and strip EXIF/GPS tags.</p>
+            <button type="button" class="choice-btn" id="openPhotoBtn" onclick="selectWorkspace('photo')">Open Photo Shield</button>
+        </article>
+        <article class="choice-card" id="cardPdfChoice">
+            <span class="choice-kicker">Option 02 · Documents</span>
+            <h2>PDF Batch Redaction</h2>
+            <p>Upload up to 5 PDFs under Invoice, KYC, or General policy, review candidates, and download a redacted ZIP with <code>receipt.json</code>.</p>
+            <button type="button" class="choice-btn" id="openPdfBtn" onclick="selectWorkspace('pdf')">Open PDF Redaction</button>
+        </article>
+    </section>
+
+    <section id="workspace-photo" class="workspace" aria-label="Photo privacy tool" {% if not shielded_img %}hidden{% endif %}>
         <form id="shieldForm" action="/shield" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" id="selectedSensorsInput" name="selected_sensors" value="[]">
@@ -358,12 +293,7 @@
                 <div id="file-name" class="file-name">{% if original_img %}Last processed: <strong>{{ original_img }}</strong>{% else %}No photo chosen yet{% endif %}</div>
             </div>
             <div id="scan-status" class="scan-status" role="status" aria-live="polite"></div>
-            <ul class="telemetry" aria-label="What the scan checks">
-                <li><span class="tel-name">EXIF / GPS leak check</span><span class="tel-state"><span class="dot"></span>online</span></li>
-                <li><span class="tel-name">Line-aware OCR / ID</span><span class="tel-state"><span class="dot"></span>online</span></li>
-                <li><span class="tel-name">Plate masking</span><span class="tel-state"><span class="dot"></span>online</span></li>
-                <li><span class="tel-name">Adversarial shield</span><span class="tel-state"><span class="dot"></span>online</span></li>
-            </ul>
+
             <div class="inspector">
                 <div class="module" id="sensorSelectionGroup">
                     <div class="module-head">
@@ -388,7 +318,7 @@
                             <canvas id="overlayCanvas"></canvas>
                         </div>
                         <div class="manual-box-panel">
-                            <span class="group-title" style="margin-bottom:4px;">Manual box fallback (for missed IDs or plates)</span>
+                            <span class="group-title" style="margin-bottom:4px;">Manual box fallback</span>
                             <div class="manual-box-grid">
                                 <input type="number" id="boxX" placeholder="X px" min="0">
                                 <input type="number" id="boxY" placeholder="Y px" min="0">
@@ -398,7 +328,7 @@
                             </div>
                         </div>
                         <div id="sensorList" class="sensor-groups">
-                            <div class="empty-note">Choose a photo and press <strong>Quick scan</strong>. Faces, text, IDs and plates will be grouped here so you can toggle whole groups fast.</div>
+                            <div class="empty-note">Choose a photo and press <strong>Quick scan</strong>.</div>
                         </div>
                     </div>
                 </div>
@@ -416,7 +346,7 @@
                             <div class="controls-group">
                                 <span class="group-title">Extra checks</span>
                                 <div class="checkbox-group">
-                                    <label><input type="checkbox" name="ocr_redaction" {% if ocr_redaction is not defined or ocr_redaction %}checked{% endif %}> Hide text and ID details (phone numbers, ID numbers)</label>
+                                    <label><input type="checkbox" name="ocr_redaction" {% if ocr_redaction is not defined or ocr_redaction %}checked{% endif %}> Hide text and ID details</label>
                                     <label><input type="checkbox" name="plate_privacy" {% if plate_privacy is not defined or plate_privacy %}checked{% endif %}> Hide car number plates</label>
                                     <label><input type="checkbox" name="force_recheck" id="forceRecheck"> Run extra safety re-check on export</label>
                                 </div>
@@ -424,7 +354,7 @@
                             <div class="controls-group">
                                 <label for="noise_slider">Noise strength: <span id="slider-val">{{ noise_scale if noise_scale is defined else '0.8' }}x</span></label>
                                 <input type="range" id="noise_slider" name="noise_scale" min="0.5" max="2.0" step="0.1" value="{{ noise_scale if noise_scale is defined else '0.8' }}" oninput="updateSlider(this.value)">
-                                <p class="hint">Higher = more AI confusion, but your photo gets grainy. Start low and compare.</p>
+                                <p class="hint">Higher = more AI confusion, but your photo gets grainy.</p>
                             </div>
                         </div>
                     </div>
@@ -434,7 +364,7 @@
         </form>
     </section>
 
-    <section class="pdf-section module" id="pdfPortal" aria-label="PDF batch redaction">
+    <section id="workspace-pdf" class="workspace pdf-section module" aria-label="PDF batch redaction" hidden>
         <div class="module-head">
             <span class="module-title">PDF Policy Redaction (Batch up to 5 PDFs)</span>
             <span class="sensor-count" id="pdfStats">0 PDFs</span>
@@ -452,7 +382,7 @@
                 <button type="button" class="mini-btn" id="pdfRedactBtn" style="padding:8px 14px;background:var(--emerald);color:#fff;border-color:#135435;" disabled>Redact &amp; Download ZIP</button>
                 <a id="pdfOpenTabBtn" class="mini-btn" href="#" target="_blank" rel="noopener" style="display:none;padding:8px 12px;">Open PDF in tab</a>
             </div>
-            <div id="pdfStatus" class="scan-status" role="status" aria-live="polite">Select up to 5 PDFs to view and apply permanent PyMuPDF redactions + SHA-256 receipts.</div>
+            <div id="pdfStatus" class="scan-status" role="status" aria-live="polite">Select up to 5 PDFs to preview candidates and apply permanent PyMuPDF redactions + SHA-256 receipts.</div>
             <div class="pdf-grid">
                 <ul id="pdfQueue" class="pdf-queue"></ul>
                 <div>
@@ -476,27 +406,13 @@
                 <img src="{{ url_for('output_file', filename=shielded_img) }}" alt="Your protected photo" id="afterImg">
             </div>
             <div class="slider-divider" id="sliderDivider"></div>
-            <div class="hud-pill" aria-hidden="true"><span class="seg-after">AFTER</span><span class="seg-before">BEFORE</span></div>
-            <div class="side-tag tag-after" aria-hidden="true">AFTER (PROTECTED)</div>
-            <div class="side-tag tag-before" aria-hidden="true">BEFORE (ORIGINAL)</div>
             <input type="range" min="0" max="100" value="50" class="slider-range" id="sliderRange"
                    aria-label="Drag to compare protected and original photo" oninput="adjustSlider(this.value)">
         </div>
-        <div class="slider-help">Drag left and right to compare. Left shows protected, right shows original.</div>
         <div class="metrics-card">
-            <h3>what we did</h3>
-            <p>Protection type: <strong style="color: var(--olive-soft);">{{ (shield_mode or 'global').capitalize() }} shield</strong></p>
-            <p>Photo quality score (PSNR): <strong style="color: var(--emerald);">{{ psnr_score }} dB</strong> (higher = looks closer to the original)</p>
-            {% if ssim_score is defined and ssim_score is not none %}
-            <p>Structural similarity (SSIM): <strong style="color: var(--olive-soft);">{{ ssim_score }}</strong></p>
-            {% endif %}
-            {% if verification_meta is defined and verification_meta.get('had_gps') is not none %}
-            <p>GPS / EXIF audit: <strong>GPS present before strip: {{ 'Yes' if verification_meta.get('had_gps') else 'No' }}</strong> | Stripped: <strong>{{ 'Yes' if verification_meta.get('exif_stripped') else 'No' }}</strong></p>
-            {% endif %}
+            <p><strong>Protection:</strong> {{ (shield_mode or 'global').capitalize() }} shield · <strong>PSNR:</strong> {{ psnr_score }} dB</p>
+            {% if ssim_score is defined and ssim_score is not none %}<p><strong>SSIM:</strong> {{ ssim_score }}</p>{% endif %}
             <p>{{ metrics_summary }}</p>
-            <div class="check-first">
-                <strong>Check before you share.</strong> Zoom in on your photo. Make sure phone numbers, ID numbers, faces and addresses are really hidden. Automatic scans can miss things.
-            </div>
         </div>
         <div class="btn-row">
             <a href="{{ url_for('download_file', filename=shielded_img) }}" class="download-btn">Download protected photo</a>
@@ -504,27 +420,32 @@
         </div>
     </section>
     {% endif %}
-    <div class="heads-up">
-        <strong>Good to know:</strong> Blur and pixelate are the strongest ways to hide something. The noise shield is an extra layer. It can confuse some AI tools, but not all of them.
-    </div>
-    <p class="footer">NullTraceX: a simple photo privacy tool. Always double-check your photo before you share it.</p>
+
+    <p class="footer">NullTraceX · Always verify redacted outputs before sharing.</p>
 </main>
+
 <script id="scanned-sensors-data" type="application/json">{{ (detected_sensors or []) | tojson }}</script>
 <script>
+    function selectWorkspace(mode) {
+        const photoEl = document.getElementById('workspace-photo');
+        const pdfEl = document.getElementById('workspace-pdf');
+        const photoCard = document.getElementById('cardPhotoChoice');
+        const pdfCard = document.getElementById('cardPdfChoice');
+        const isPhoto = mode === 'photo';
+        if (photoEl) photoEl.hidden = !isPhoto;
+        if (pdfEl) pdfEl.hidden = isPhoto;
+        if (photoCard) photoCard.classList.toggle('is-active', isPhoto);
+        if (pdfCard) pdfCard.classList.toggle('is-active', !isPhoto);
+        const target = isPhoto ? photoEl : pdfEl;
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     const scannedSensorsDataEl = document.getElementById('scanned-sensors-data');
     let scannedSensorsData = [];
-    try {
-        scannedSensorsData = JSON.parse(scannedSensorsDataEl.textContent || '[]');
-    } catch (e) {
-        scannedSensorsData = [];
-    }
-    let loadedPreviewImg = null;
-    let overlayScale = 1;
-    let dragStart = null;
-    let dragCurrent = null;
-    let isDraggingBox = false;
+    try { scannedSensorsData = JSON.parse(scannedSensorsDataEl.textContent || '[]'); } catch (e) { scannedSensorsData = []; }
+    let loadedPreviewImg = null, overlayScale = 1, dragStart = null, dragCurrent = null, isDraggingBox = false;
     let knownDims = { w: 0, h: 0 };
-    const EMPTY_HTML = '<div class="empty-note">Choose a photo and press <strong>Quick scan</strong>. Faces, text, IDs and plates will be grouped here so you can toggle whole groups fast.</div>';
+    const EMPTY_HTML = '<div class="empty-note">Choose a photo and press <strong>Quick scan</strong>.</div>';
     const CATEGORY_META = {
         face: { key: 'face', title: 'Faces' },
         plate: { key: 'plate', title: 'Number plates' },
@@ -540,25 +461,18 @@
         if (t.includes('face')) return CATEGORY_META.face;
         if (t.includes('plate')) return CATEGORY_META.plate;
         if (t.includes('manual')) return CATEGORY_META.manual;
-        if (t.includes('text') || t.includes('ocr') || t.includes('id') || t.includes('phone') || t.includes('email')) {
-            return CATEGORY_META.text;
-        }
+        if (t.includes('text') || t.includes('ocr') || t.includes('id') || t.includes('phone') || t.includes('email')) return CATEGORY_META.text;
         return { key: t, title: t.charAt(0).toUpperCase() + t.slice(1) };
     }
     function getProcessedDims() {
-        const w = knownDims.w || 0;
-        const h = knownDims.h || 0;
+        const w = knownDims.w || 0, h = knownDims.h || 0;
         if (!w || !h) return { w: 0, h: 0 };
         const scale = Math.min(1, 1200 / Math.max(w, h));
         return { w: Math.max(1, Math.round(w * scale)), h: Math.max(1, Math.round(h * scale)) };
     }
-    function updateSlider(val) {
-        document.getElementById('slider-val').textContent = val + 'x';
-    }
+    function updateSlider(val) { document.getElementById('slider-val').textContent = val + 'x'; }
     function escapeHtml(str) {
-        return String(str)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
     function toggleOverlayDrawer(forceState) {
         const drawer = document.getElementById('canvasDrawer');
@@ -572,45 +486,29 @@
         const label = document.getElementById('canvasDimsLabel');
         if (!canvas || !loadedPreviewImg) return;
         const ctx = canvas.getContext('2d');
-        const natW = loadedPreviewImg.naturalWidth || 1;
-        const natH = loadedPreviewImg.naturalHeight || 1;
+        const natW = loadedPreviewImg.naturalWidth || 1, natH = loadedPreviewImg.naturalHeight || 1;
         const proc = getProcessedDims();
-        const refW = proc.w || natW;
-        const refH = proc.h || natH;
+        const refW = proc.w || natW, refH = proc.h || natH;
         const maxW = Math.min(natW, 520);
         overlayScale = maxW / natW;
         canvas.width = Math.max(1, Math.round(natW * overlayScale));
         canvas.height = Math.max(1, Math.round(natH * overlayScale));
-        const coordScaleX = canvas.width / Math.max(1, refW);
-        const coordScaleY = canvas.height / Math.max(1, refH);
-        if (label) {
-            label.textContent = natW + 'x' + natH + 'px' + (refW !== natW ? ' (shielded: ' + refW + 'x' + refH + ')' : '') + ' · drag to add box';
-        }
+        const sx = canvas.width / Math.max(1, refW), sy = canvas.height / Math.max(1, refH);
+        if (label) label.textContent = natW + 'x' + natH + 'px · drag to add box';
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(loadedPreviewImg, 0, 0, canvas.width, canvas.height);
         scannedSensorsData.forEach(function (s) {
             if (!Array.isArray(s.bbox) || s.bbox.length < 4) return;
-            const x = s.bbox[0] * coordScaleX;
-            const y = s.bbox[1] * coordScaleY;
-            const w = s.bbox[2] * coordScaleX;
-            const h = s.bbox[3] * coordScaleY;
             const active = s.selected !== false;
             ctx.lineWidth = active ? 2 : 1;
-            ctx.strokeStyle = s.type === 'manual' ? '#2f4f36' : (active ? '#196b45' : 'rgba(255,255,255,0.5)');
+            ctx.strokeStyle = active ? '#196b45' : 'rgba(255,255,255,0.5)';
             ctx.fillStyle = active ? 'rgba(25, 107, 69, 0.18)' : 'rgba(255, 255, 255, 0.06)';
-            ctx.fillRect(x, y, w, h);
-            ctx.strokeRect(x, y, w, h);
+            ctx.fillRect(s.bbox[0] * sx, s.bbox[1] * sy, s.bbox[2] * sx, s.bbox[3] * sy);
+            ctx.strokeRect(s.bbox[0] * sx, s.bbox[1] * sy, s.bbox[2] * sx, s.bbox[3] * sy);
         });
         if (isDraggingBox && dragStart && dragCurrent) {
-            const x = Math.min(dragStart.x, dragCurrent.x);
-            const y = Math.min(dragStart.y, dragCurrent.y);
-            const w = Math.abs(dragCurrent.x - dragStart.x);
-            const h = Math.abs(dragCurrent.y - dragStart.y);
-            ctx.lineWidth = 2;
             ctx.strokeStyle = '#e6b84c';
-            ctx.fillStyle = 'rgba(230, 184, 76, 0.2)';
-            ctx.fillRect(x, y, w, h);
-            ctx.strokeRect(x, y, w, h);
+            ctx.strokeRect(Math.min(dragStart.x, dragCurrent.x), Math.min(dragStart.y, dragCurrent.y), Math.abs(dragCurrent.x - dragStart.x), Math.abs(dragCurrent.y - dragStart.y));
         }
     }
     function resetSensors() {
@@ -618,14 +516,12 @@
         document.getElementById('selectedSensorsInput').value = '[]';
         document.getElementById('sensorList').innerHTML = EMPTY_HTML;
         document.getElementById('sensorToolbar').hidden = true;
-        const head = document.getElementById('sensorCountHead');
-        if (head) head.textContent = '';
+        document.getElementById('sensorCountHead').textContent = '';
     }
     function clearManualBoxes() {
         scannedSensorsData = scannedSensorsData.filter(function (s) { return s.type !== 'manual'; });
         renderSensorChecklist(scannedSensorsData);
         drawOverlayCanvas();
-        document.getElementById('scan-status').textContent = 'Cleared manual boxes.';
     }
     function inspectSingleFile(input) {
         const nameDisplay = document.getElementById('file-name');
@@ -633,12 +529,10 @@
         resetSensors();
         loadedPreviewImg = null;
         knownDims = { w: 0, h: 0 };
-        document.getElementById('imgWidthInput').value = '';
-        document.getElementById('imgHeightInput').value = '';
         if (input.files && input.files.length > 0) {
             const file = input.files[0];
             nameDisplay.innerHTML = '<strong>' + escapeHtml(file.name) + '</strong> is ready.';
-            scanStatus.textContent = 'Press "Quick scan" to see what is inside.';
+            scanStatus.textContent = 'Press "Quick scan" to inspect.';
             const reader = new FileReader();
             reader.onload = function (ev) {
                 const img = new Image();
@@ -658,52 +552,28 @@
         }
     }
     function addManualBox() {
-        const x = parseInt(document.getElementById('boxX').value, 10);
-        const y = parseInt(document.getElementById('boxY').value, 10);
-        const w = parseInt(document.getElementById('boxW').value, 10);
-        const h = parseInt(document.getElementById('boxH').value, 10);
-        const scanStatus = document.getElementById('scan-status');
-        if ([x, y, w, h].some(Number.isNaN) || x < 0 || y < 0 || w <= 0 || h <= 0) {
-            scanStatus.textContent = 'Enter valid X, Y, W, H pixel values for the manual box.';
-            return;
-        }
-        const manualIdx = scannedSensorsData.filter(function (s) { return s.type === 'manual'; }).length + 1;
-        scannedSensorsData.push({
-            id: 'manual_' + Date.now() + '_' + manualIdx,
-            label: 'Manual Box #' + manualIdx + ' (' + w + 'x' + h + 'px @ ' + x + ',' + y + ')',
-            type: 'manual',
-            bbox: [x, y, w, h],
-            selected: true,
-            mask_mode: 'pixelate',
-            sensitive: true
-        });
+        const x = parseInt(document.getElementById('boxX').value, 10), y = parseInt(document.getElementById('boxY').value, 10);
+        const w = parseInt(document.getElementById('boxW').value, 10), h = parseInt(document.getElementById('boxH').value, 10);
+        if ([x, y, w, h].some(Number.isNaN) || x < 0 || y < 0 || w <= 0 || h <= 0) return;
+        const idx = scannedSensorsData.filter(function (s) { return s.type === 'manual'; }).length + 1;
+        scannedSensorsData.push({ id: 'manual_' + Date.now() + '_' + idx, label: 'Manual Box #' + idx, type: 'manual', bbox: [x, y, w, h], selected: true, mask_mode: 'pixelate', sensitive: true });
         renderSensorChecklist(scannedSensorsData);
         drawOverlayCanvas();
-        scanStatus.textContent = 'Added manual redaction box #' + manualIdx + '.';
     }
     function updateSensorCount() {
         const all = document.querySelectorAll('#sensorList .sub-sensor-check');
         const on = document.querySelectorAll('#sensorList .sub-sensor-check:checked');
-        const text = on.length + ' of ' + all.length + ' selected';
-        const el = document.getElementById('sensorCount');
-        if (el) el.textContent = text;
-        const head = document.getElementById('sensorCountHead');
-        if (head) head.textContent = all.length ? all.length + ' found' : '';
+        document.getElementById('sensorCount').textContent = on.length + ' of ' + all.length + ' selected';
+        document.getElementById('sensorCountHead').textContent = all.length ? all.length + ' found' : '';
         document.querySelectorAll('#sensorList .sensor-group-card').forEach(function (card) {
             const boxes = card.querySelectorAll('.sub-sensor-check');
             const checked = card.querySelectorAll('.sub-sensor-check:checked');
             const headBox = card.querySelector('.group-check');
-            if (headBox) {
-                headBox.checked = boxes.length > 0 && checked.length === boxes.length;
-                headBox.indeterminate = checked.length > 0 && checked.length < boxes.length;
-            }
+            if (headBox) { headBox.checked = boxes.length > 0 && checked.length === boxes.length; headBox.indeterminate = checked.length > 0 && checked.length < boxes.length; }
         });
     }
     function setAllSensors(state) {
-        document.querySelectorAll('#sensorList .sub-sensor-check, #sensorList .group-check').forEach(function (c) {
-            c.checked = state;
-            c.indeterminate = false;
-        });
+        document.querySelectorAll('#sensorList .sub-sensor-check, #sensorList .group-check').forEach(function (c) { c.checked = state; c.indeterminate = false; });
         scannedSensorsData.forEach(function (s) { s.selected = state; });
         updateSensorCount();
         drawOverlayCanvas();
@@ -713,145 +583,37 @@
                '<option value="pixelate"' + (modeVal === 'pixelate' ? ' selected' : '') + '>Pixelate</option>' +
                '<option value="blur"' + (modeVal === 'blur' ? ' selected' : '') + '>Blur</option>';
     }
-    function modeLabel(modeVal) {
-        if (modeVal === 'pixelate') return 'Pixelate';
-        if (modeVal === 'blur') return 'Blur';
-        return 'AI shield';
-    }
-    function describeZone(bbox, dims) {
-        if (!Array.isArray(bbox) || bbox.length < 4) return 'Detected area';
-        const [x, y, w, h] = bbox;
-        const proc = getProcessedDims();
-        const imgH = (dims && dims.h) || proc.h || 0;
-        const imgW = (dims && dims.w) || proc.w || 0;
-        let vPos = 'Middle area';
-        let hPos = 'center';
-        if (imgH > 0) {
-            const yRatio = y / imgH;
-            vPos = yRatio < 0.20 ? 'Top banner' : (yRatio > 0.75 ? 'Lower card / zone' : 'Middle area');
-        } else {
-            vPos = y < 140 ? 'Top banner' : (y > 420 ? 'Lower card / zone' : 'Middle area');
-        }
-        if (imgW > 0) {
-            const xRatio = x / imgW;
-            hPos = xRatio < 0.28 ? 'left' : (xRatio > 0.65 ? 'right' : 'center');
-        } else {
-            hPos = x < 240 ? 'left' : (x > 520 ? 'right' : 'center');
-        }
-        return vPos + ' (' + hPos + ', ' + w + 'x' + h + 'px)';
-    }
-    function formatDetectionLabel(s, groupTitle, idx) {
-        const raw = s.label || (groupTitle + ' #' + (idx + 1));
-        const clean = raw.replace(/^Text:\s*/i, '');
-        if (s.type === 'manual') return 'Manual redaction - ' + describeZone(s.bbox);
-        if (String(s.type || '').toLowerCase().includes('plate')) {
-            return clean + ' - ' + describeZone(s.bbox) + ' (verify before export)';
-        }
-        return clean + ' · ' + describeZone(s.bbox);
-    }
     function renderSensorChecklist(sensors) {
-        const listEl = document.getElementById('sensorList');
-        const toolbar = document.getElementById('sensorToolbar');
+        const listEl = document.getElementById('sensorList'), toolbar = document.getElementById('sensorToolbar');
         listEl.innerHTML = '';
-        if (!sensors || sensors.length === 0) {
-            toolbar.hidden = true;
-            listEl.innerHTML = '<div class="empty-note">We did not find anything to hide. You can still run the protection or add a manual box above.</div>';
-            return;
-        }
+        if (!sensors || !sensors.length) { toolbar.hidden = true; listEl.innerHTML = '<div class="empty-note">Nothing detected. You can still protect or add a manual box.</div>'; return; }
         const groups = {};
-        sensors.forEach(function (s, idx) {
-            const cat = getCategory(s.type);
-            if (!groups[cat.key]) groups[cat.key] = { key: cat.key, title: cat.title, items: [] };
-            groups[cat.key].items.push({ s: s, idx: idx });
-        });
+        sensors.forEach(function (s, idx) { const cat = getCategory(s.type); (groups[cat.key] = groups[cat.key] || { key: cat.key, title: cat.title, items: [] }).items.push({ s: s, idx: idx }); });
         Object.keys(groups).forEach(function (key) {
-            const group = groups[key];
-            const items = group.items;
-            const firstMode = items[0].s.mask_mode || 'pixelate';
-            const defaultMode = (key === 'plate' || key === 'manual' || key === 'text') ? 'pixelate' : firstMode;
-            const card = document.createElement('div');
-            card.className = 'sensor-group-card';
-            card.dataset.group = key;
-            let subHtml = '';
-            items.forEach(function (it) {
-                const checkedAttr = it.s.selected !== false ? 'checked' : '';
-                const labelText = formatDetectionLabel(it.s, group.title, it.idx);
-                subHtml += '<div class="sensor-subrow" data-index="' + it.idx + '">' +
-                    '<label><input type="checkbox" class="sub-sensor-check" ' + checkedAttr + '>' +
-                    '<span>' + escapeHtml(labelText) + '</span></label></div>';
-            });
-            card.innerHTML =
-                '<div class="sensor-group-head">' +
-                    '<label class="group-toggle">' +
-                        '<input type="checkbox" class="group-check" aria-label="Select all ' + escapeHtml(group.title) + '">' +
-                        '<span>' + escapeHtml(group.title) + ' (' + items.length + ')</span>' +
-                        '<span class="mode-pill">' + escapeHtml(modeLabel(defaultMode)) + '</span>' +
-                    '</label>' +
-                    '<div class="group-actions">' +
-                        '<select class="sensor-mode-select group-mode" aria-label="Method for ' + escapeHtml(group.title) + '">' +
-                            modeOptions(defaultMode) +
-                        '</select>' +
-                        '<button type="button" class="detail-btn">Items</button>' +
-                    '</div>' +
-                '</div>' +
-                '<div class="sensor-sublist">' + subHtml + '</div>';
+            const g = groups[key], card = document.createElement('div');
+            card.className = 'sensor-group-card'; card.dataset.group = key;
+            const subHtml = g.items.map(function (it) {
+                return '<div class="sensor-subrow" data-index="' + it.idx + '"><label><input type="checkbox" class="sub-sensor-check" ' + (it.s.selected !== false ? 'checked' : '') + '><span>' + escapeHtml(it.s.label || (g.title + ' #' + (it.idx + 1))) + '</span></label></div>';
+            }).join('');
+            card.innerHTML = '<div class="sensor-group-head"><label class="group-toggle"><input type="checkbox" class="group-check"><span>' + escapeHtml(g.title) + ' (' + g.items.length + ')</span></label><div class="group-actions"><select class="sensor-mode-select group-mode">' + modeOptions(key === 'face' ? 'shield' : 'pixelate') + '</select><button type="button" class="detail-btn">Items</button></div></div><div class="sensor-sublist">' + subHtml + '</div>';
             listEl.appendChild(card);
-            const groupCheck = card.querySelector('.group-check');
-            const subChecks = card.querySelectorAll('.sub-sensor-check');
-            const detailBtn = card.querySelector('.detail-btn');
-            const sublist = card.querySelector('.sensor-sublist');
-            const modeSelect = card.querySelector('.group-mode');
-            const modePill = card.querySelector('.mode-pill');
-            groupCheck.addEventListener('change', function (e) {
-                groupCheck.indeterminate = false;
-                subChecks.forEach(function (c) { c.checked = e.target.checked; });
-                card.querySelectorAll('.sensor-subrow').forEach(function (row) {
-                    const i = parseInt(row.dataset.index, 10);
-                    if (scannedSensorsData[i]) scannedSensorsData[i].selected = e.target.checked;
-                });
-                updateSensorCount();
-                drawOverlayCanvas();
-            });
-            subChecks.forEach(function (c) {
-                c.addEventListener('change', function () {
-                    const row = c.closest('.sensor-subrow');
-                    const i = row ? parseInt(row.dataset.index, 10) : -1;
-                    if (scannedSensorsData[i]) scannedSensorsData[i].selected = c.checked;
-                    updateSensorCount();
-                    drawOverlayCanvas();
-                });
-            });
-            modeSelect.addEventListener('change', function () {
-                if (modePill) modePill.textContent = modeLabel(modeSelect.value);
-            });
-            detailBtn.addEventListener('click', function () {
-                const isOpen = sublist.classList.toggle('open');
-                detailBtn.textContent = isOpen ? 'Hide' : 'Items';
-            });
+            const groupCheck = card.querySelector('.group-check'), subChecks = card.querySelectorAll('.sub-sensor-check'), sublist = card.querySelector('.sensor-sublist'), detailBtn = card.querySelector('.detail-btn');
+            groupCheck.addEventListener('change', function (e) { subChecks.forEach(function (c) { c.checked = e.target.checked; }); card.querySelectorAll('.sensor-subrow').forEach(function (row) { const i = parseInt(row.dataset.index, 10); if (scannedSensorsData[i]) scannedSensorsData[i].selected = e.target.checked; }); updateSensorCount(); drawOverlayCanvas(); });
+            subChecks.forEach(function (c) { c.addEventListener('change', function () { const i = parseInt(c.closest('.sensor-subrow').dataset.index, 10); if (scannedSensorsData[i]) scannedSensorsData[i].selected = c.checked; updateSensorCount(); drawOverlayCanvas(); }); });
+            detailBtn.addEventListener('click', function () { detailBtn.textContent = sublist.classList.toggle('open') ? 'Hide' : 'Items'; });
         });
         toolbar.hidden = false;
         updateSensorCount();
     }
     function serializeChosenSensors() {
-        const chosen = [];
-        const proc = getProcessedDims();
-        const scaleX = (knownDims.w > 0 && proc.w > 0) ? (proc.w / knownDims.w) : 1;
-        const scaleY = (knownDims.h > 0 && proc.h > 0) ? (proc.h / knownDims.h) : 1;
+        const chosen = [], proc = getProcessedDims();
+        const sx = (knownDims.w > 0 && proc.w > 0) ? (proc.w / knownDims.w) : 1, sy = (knownDims.h > 0 && proc.h > 0) ? (proc.h / knownDims.h) : 1;
         document.querySelectorAll('#sensorList .sensor-group-card').forEach(function (card) {
             const mode = card.querySelector('.group-mode')?.value || 'pixelate';
             card.querySelectorAll('.sensor-subrow').forEach(function (row) {
-                const idx = parseInt(row.dataset.index, 10);
-                const base = scannedSensorsData[idx] || {};
-                const isChecked = row.querySelector('.sub-sensor-check')?.checked ?? true;
-                if (isChecked && Array.isArray(base.bbox) && base.bbox.length === 4) {
-                    const bbox = base.type === 'manual'
-                        ? [
-                            Math.round(base.bbox[0] * scaleX),
-                            Math.round(base.bbox[1] * scaleY),
-                            Math.max(1, Math.round(base.bbox[2] * scaleX)),
-                            Math.max(1, Math.round(base.bbox[3] * scaleY))
-                        ]
-                        : base.bbox;
+                const idx = parseInt(row.dataset.index, 10), base = scannedSensorsData[idx] || {};
+                if (row.querySelector('.sub-sensor-check')?.checked && Array.isArray(base.bbox) && base.bbox.length === 4) {
+                    const bbox = base.type === 'manual' ? [Math.round(base.bbox[0] * sx), Math.round(base.bbox[1] * sy), Math.max(1, Math.round(base.bbox[2] * sx)), Math.max(1, Math.round(base.bbox[3] * sy))] : base.bbox;
                     chosen.push({ ...base, bbox: bbox, selected: true, mask_mode: mode });
                 }
             });
@@ -859,323 +621,115 @@
         document.getElementById('selectedSensorsInput').value = JSON.stringify(chosen);
     }
     async function scanUploadedImage() {
-        const input = document.getElementById('file-upload');
-        const scanStatus = document.getElementById('scan-status');
-        const scanBtn = document.getElementById('scanSensorsBtn');
-        const dropzone = document.getElementById('dropzone');
+        const input = document.getElementById('file-upload'), scanStatus = document.getElementById('scan-status'), scanBtn = document.getElementById('scanSensorsBtn');
         const csrfInput = document.querySelector('#shieldForm input[name="csrf_token"]');
-        if (!input.files || input.files.length === 0) {
-            scanStatus.textContent = 'Please choose a photo first.';
-            return;
-        }
-        const formData = new FormData();
-        formData.append('file', input.files[0]);
-        if (csrfInput) formData.append('csrf_token', csrfInput.value);
-        scanBtn.disabled = true;
-        if (dropzone) dropzone.classList.add('scanning');
-        scanStatus.textContent = 'Scanning your photo...';
+        if (!input.files || !input.files.length) { scanStatus.textContent = 'Please choose a photo first.'; return; }
+        const fd = new FormData(); fd.append('file', input.files[0]); if (csrfInput) fd.append('csrf_token', csrfInput.value);
+        scanBtn.disabled = true; scanStatus.textContent = 'Scanning...';
         try {
-            const resp = await fetch('/scan', {
-                method: 'POST',
-                headers: csrfInput ? { 'X-CSRF-Token': csrfInput.value } : {},
-                body: formData
-            });
+            const resp = await fetch('/scan', { method: 'POST', headers: csrfInput ? { 'X-CSRF-Token': csrfInput.value } : {}, body: fd });
             const data = await resp.json();
-            if (!resp.ok || data.error) {
-                scanStatus.textContent = data.error || 'Scan did not finish.';
-                return;
-            }
-            if (Array.isArray(data.image_size) && data.image_size.length === 2) {
-                knownDims = { w: Number(data.image_size[0]) || 0, h: Number(data.image_size[1]) || 0 };
-            }
-            const manuals = scannedSensorsData.filter(function (s) { return s.type === 'manual'; });
-            const detected = Array.isArray(data.sensors) ? data.sensors : [];
-            scannedSensorsData = detected.concat(manuals);
-            renderSensorChecklist(scannedSensorsData);
-            drawOverlayCanvas();
-            const metaNote = data.verification_meta && data.verification_meta.had_gps ? ' · GPS EXIF found' : '';
-            scanStatus.textContent = 'Found ' + scannedSensorsData.length + ' item(s) grouped by type' + metaNote + '.';
-        } catch (err) {
-            scanStatus.textContent = 'Could not reach the scan service.';
-        } finally {
-            scanBtn.disabled = false;
-            if (dropzone) dropzone.classList.remove('scanning');
-        }
+            if (!resp.ok || data.error) { scanStatus.textContent = data.error || 'Scan failed.'; return; }
+            if (Array.isArray(data.image_size) && data.image_size.length === 2) knownDims = { w: Number(data.image_size[0]) || 0, h: Number(data.image_size[1]) || 0 };
+            scannedSensorsData = (data.sensors || []).concat(scannedSensorsData.filter(function (s) { return s.type === 'manual'; }));
+            renderSensorChecklist(scannedSensorsData); drawOverlayCanvas();
+            scanStatus.textContent = 'Found ' + scannedSensorsData.length + ' item(s).';
+        } catch (e) { scanStatus.textContent = 'Could not reach scan service.'; } finally { scanBtn.disabled = false; }
     }
     (function wireCanvasDrag() {
-        const canvas = document.getElementById('overlayCanvas');
-        if (!canvas) return;
-        function pt(e) {
-            const r = canvas.getBoundingClientRect();
-            const sx = canvas.width / Math.max(1, r.width);
-            const sy = canvas.height / Math.max(1, r.height);
-            return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
-        }
-        canvas.addEventListener('mousedown', function (e) {
-            if (!loadedPreviewImg) return;
-            isDraggingBox = true;
-            dragStart = pt(e);
-            dragCurrent = dragStart;
-        });
-        canvas.addEventListener('mousemove', function (e) {
-            if (!isDraggingBox) return;
-            dragCurrent = pt(e);
-            drawOverlayCanvas();
-        });
+        const canvas = document.getElementById('overlayCanvas'); if (!canvas) return;
+        function pt(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * (canvas.width / Math.max(1, r.width)), y: (e.clientY - r.top) * (canvas.height / Math.max(1, r.height)) }; }
+        canvas.addEventListener('mousedown', function (e) { if (!loadedPreviewImg) return; isDraggingBox = true; dragStart = dragCurrent = pt(e); });
+        canvas.addEventListener('mousemove', function (e) { if (!isDraggingBox) return; dragCurrent = pt(e); drawOverlayCanvas(); });
         window.addEventListener('mouseup', function () {
             if (!isDraggingBox || !loadedPreviewImg || !dragStart || !dragCurrent) return;
             isDraggingBox = false;
-            const proc = getProcessedDims();
-            const refW = proc.w || loadedPreviewImg.naturalWidth || 1;
-            const refH = proc.h || loadedPreviewImg.naturalHeight || 1;
-            const scaleX = refW / Math.max(1, canvas.width);
-            const scaleY = refH / Math.max(1, canvas.height);
-            const x = Math.round(Math.min(dragStart.x, dragCurrent.x) * scaleX);
-            const y = Math.round(Math.min(dragStart.y, dragCurrent.y) * scaleY);
-            const w = Math.round(Math.abs(dragCurrent.x - dragStart.x) * scaleX);
-            const h = Math.round(Math.abs(dragCurrent.y - dragStart.y) * scaleY);
-            dragStart = null;
-            dragCurrent = null;
-            if (w >= 8 && h >= 8) {
-                document.getElementById('boxX').value = x;
-                document.getElementById('boxY').value = y;
-                document.getElementById('boxW').value = w;
-                document.getElementById('boxH').value = h;
-                addManualBox();
-            } else {
-                drawOverlayCanvas();
-            }
+            const proc = getProcessedDims(), refW = proc.w || loadedPreviewImg.naturalWidth || 1, refH = proc.h || loadedPreviewImg.naturalHeight || 1;
+            const sx = refW / Math.max(1, canvas.width), sy = refH / Math.max(1, canvas.height);
+            const x = Math.round(Math.min(dragStart.x, dragCurrent.x) * sx), y = Math.round(Math.min(dragStart.y, dragCurrent.y) * sy);
+            const w = Math.round(Math.abs(dragCurrent.x - dragStart.x) * sx), h = Math.round(Math.abs(dragCurrent.y - dragStart.y) * sy);
+            dragStart = dragCurrent = null;
+            if (w >= 8 && h >= 8) { document.getElementById('boxX').value = x; document.getElementById('boxY').value = y; document.getElementById('boxW').value = w; document.getElementById('boxH').value = h; addManualBox(); } else { drawOverlayCanvas(); }
         });
     })();
-    document.getElementById('shieldForm').addEventListener('submit', function () {
-        serializeChosenSensors();
-        const btn = document.getElementById('runBtn');
-        if (btn) {
-            btn.disabled = true;
-            btn.textContent = 'Protecting your photo...';
-        }
-    });
+    document.getElementById('shieldForm').addEventListener('submit', function () { serializeChosenSensors(); const btn = document.getElementById('runBtn'); if (btn) { btn.disabled = true; btn.textContent = 'Protecting...'; } });
     if (scannedSensorsData.length > 0) renderSensorChecklist(scannedSensorsData);
-    (function () {
-        const dz = document.getElementById('dropzone');
-        const input = document.getElementById('file-upload');
-        if (!dz || !input) return;
-        ['dragenter', 'dragover'].forEach(function (ev) {
-            dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('dragover'); });
-        });
-        ['dragleave', 'drop'].forEach(function (ev) {
-            dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('dragover'); });
-        });
-        dz.addEventListener('drop', function (e) {
-            const files = e.dataTransfer && e.dataTransfer.files;
-            if (!files || !files.length) return;
-            if (!files[0].type || files[0].type.indexOf('image/') !== 0) {
-                document.getElementById('scan-status').textContent = 'That file is not an image. Choose a JPG, PNG or WebP.';
-                return;
-            }
-            try {
-                const dt = new DataTransfer();
-                dt.items.add(files[0]);
-                input.files = dt.files;
-                inspectSingleFile(input);
-            } catch (err) {
-                document.getElementById('scan-status').textContent = 'Drop not supported here. Click to choose a photo instead.';
-            }
-        });
-    })();
 
-    // --- PDF 5-file batch viewer, policy preview & ZIP redaction ---
     (function () {
-        const MAX_PDFS = 5;
-        const pdfInput = document.getElementById('pdfUploadInput');
-        const pdfMode = document.getElementById('pdfModeSelect');
-        const previewBtn = document.getElementById('pdfPreviewBtn');
-        const redactBtn = document.getElementById('pdfRedactBtn');
-        const openTabBtn = document.getElementById('pdfOpenTabBtn');
-        const statusEl = document.getElementById('pdfStatus');
-        const statsEl = document.getElementById('pdfStats');
-        const queueEl = document.getElementById('pdfQueue');
-        const frameEl = document.getElementById('pdfViewerFrame');
-        const candListEl = document.getElementById('pdfCandidateList');
-        const receiptEl = document.getElementById('pdfReceiptBox');
+        const MAX_PDFS = 5, pdfInput = document.getElementById('pdfUploadInput'), pdfMode = document.getElementById('pdfModeSelect');
+        const previewBtn = document.getElementById('pdfPreviewBtn'), redactBtn = document.getElementById('pdfRedactBtn'), openTabBtn = document.getElementById('pdfOpenTabBtn');
+        const statusEl = document.getElementById('pdfStatus'), statsEl = document.getElementById('pdfStats'), queueEl = document.getElementById('pdfQueue');
+        const frameEl = document.getElementById('pdfViewerFrame'), candListEl = document.getElementById('pdfCandidateList'), receiptEl = document.getElementById('pdfReceiptBox');
         const csrfToken = document.querySelector('#shieldForm input[name="csrf_token"]')?.value || '';
-
-        let pdfItems = [];
-        let activePdfIdx = -1;
-
-        function clearUrls() {
-            pdfItems.forEach(function (it) { if (it.url) URL.revokeObjectURL(it.url); });
-        }
+        let pdfItems = [], activePdfIdx = -1;
         function renderQueue() {
             queueEl.innerHTML = '';
             pdfItems.forEach(function (it, idx) {
-                const li = document.createElement('li');
-                if (idx === activePdfIdx) li.classList.add('active');
-                const tag = it.scanned ? ('auto:' + it.autoCount + ' review:' + it.reviewCount) : ((it.file.size / 1024).toFixed(0) + ' KB');
-                li.innerHTML = '<div>' + escapeHtml(it.file.name) + '</div><div style="font-family:var(--mono);font-size:0.72rem;color:var(--muted);">' + escapeHtml(tag) + '</div>';
-                li.addEventListener('click', function () { selectPdf(idx); });
-                queueEl.appendChild(li);
+                const li = document.createElement('li'); if (idx === activePdfIdx) li.classList.add('active');
+                li.innerHTML = '<div>' + escapeHtml(it.file.name) + '</div><div style="font-family:var(--mono);font-size:0.72rem;color:var(--muted);">' + (it.scanned ? ('auto:' + it.autoCount + ' review:' + it.reviewCount) : ((it.file.size / 1024).toFixed(0) + ' KB')) + '</div>';
+                li.addEventListener('click', function () { selectPdf(idx); }); queueEl.appendChild(li);
             });
         }
         function renderCandidates() {
-            candListEl.innerHTML = '';
-            const cur = pdfItems[activePdfIdx];
-            if (!cur) return;
-            if (!cur.candidates.length) {
-                candListEl.innerHTML = '<div class="empty-note">' + (cur.scanned ? 'No matches found.' : 'Click Scan PDFs to inspect candidates.') + '</div>';
-                return;
-            }
+            candListEl.innerHTML = ''; const cur = pdfItems[activePdfIdx]; if (!cur) return;
+            if (!cur.candidates.length) { candListEl.innerHTML = '<div class="empty-note">' + (cur.scanned ? 'No matches.' : 'Click Scan PDFs.') + '</div>'; return; }
             cur.candidates.forEach(function (c) {
-                const row = document.createElement('label');
-                row.className = 'pdf-cand-row';
-                row.innerHTML = '<input type="checkbox" ' + (c.approved ? 'checked' : '') + '>' +
-                    '<span><strong>p.' + (c.page + 1) + '</strong> [' + escapeHtml(c.action) + '] ' + escapeHtml(c.entity) + ': <code>' + escapeHtml(c.value) + '</code></span>';
-                row.querySelector('input').addEventListener('change', function (e) { c.approved = e.target.checked; });
-                candListEl.appendChild(row);
+                const row = document.createElement('label'); row.className = 'pdf-cand-row';
+                row.innerHTML = '<input type="checkbox" ' + (c.approved ? 'checked' : '') + '><span><strong>p.' + (c.page + 1) + '</strong> [' + escapeHtml(c.action) + '] ' + escapeHtml(c.entity) + ': <code>' + escapeHtml(c.value) + '</code></span>';
+                row.querySelector('input').addEventListener('change', function (e) { c.approved = e.target.checked; }); candListEl.appendChild(row);
             });
         }
         function selectPdf(idx) {
-            if (idx < 0 || idx >= pdfItems.length) return;
-            activePdfIdx = idx;
-            const cur = pdfItems[idx];
-            frameEl.src = cur.url;
-            openTabBtn.href = cur.url;
-            openTabBtn.style.display = 'inline-block';
-            renderQueue();
-            renderCandidates();
+            if (idx < 0 || idx >= pdfItems.length) return; activePdfIdx = idx;
+            frameEl.src = pdfItems[idx].url; openTabBtn.href = pdfItems[idx].url; openTabBtn.style.display = 'inline-block';
+            renderQueue(); renderCandidates();
         }
         pdfInput.addEventListener('change', function () {
-            const files = Array.from(pdfInput.files || []);
-            if (!files.length) return;
-            if (files.length > MAX_PDFS) {
-                statusEl.textContent = 'Select at most ' + MAX_PDFS + ' PDFs per batch.';
-                return;
-            }
-            clearUrls();
-            pdfItems = files.map(function (f) {
-                return { file: f, url: URL.createObjectURL(f), candidates: [], scanned: false, autoCount: 0, reviewCount: 0 };
-            });
-            activePdfIdx = 0;
-            statsEl.textContent = pdfItems.length + ' PDFs';
-            previewBtn.disabled = false;
-            redactBtn.disabled = false;
-            receiptEl.hidden = true;
-            statusEl.textContent = 'Ready to scan ' + pdfItems.length + ' PDF(s).';
-            renderQueue();
+            const files = Array.from(pdfInput.files || []); if (!files.length) return;
+            if (files.length > MAX_PDFS) { statusEl.textContent = 'Select at most ' + MAX_PDFS + ' PDFs.'; return; }
+            pdfItems.forEach(function (it) { if (it.url) URL.revokeObjectURL(it.url); });
+            pdfItems = files.map(function (f) { return { file: f, url: URL.createObjectURL(f), candidates: [], scanned: false, autoCount: 0, reviewCount: 0 }; });
+            statsEl.textContent = pdfItems.length + ' PDFs'; previewBtn.disabled = redactBtn.disabled = false; receiptEl.hidden = true;
             selectPdf(0);
         });
         previewBtn.addEventListener('click', async function () {
-            if (!pdfItems.length) return;
-            previewBtn.disabled = true;
-            statusEl.textContent = 'Scanning PDFs offline...';
+            if (!pdfItems.length) return; previewBtn.disabled = true; statusEl.textContent = 'Scanning PDFs...';
             try {
-                const fd = new FormData();
-                pdfItems.forEach(function (it) { fd.append('files', it.file); });
-                fd.append('mode', pdfMode.value);
-                fd.append('csrf_token', csrfToken);
+                const fd = new FormData(); pdfItems.forEach(function (it) { fd.append('files', it.file); }); fd.append('mode', pdfMode.value); fd.append('csrf_token', csrfToken);
                 const resp = await fetch('/pdf/preview', { method: 'POST', headers: { 'X-CSRF-Token': csrfToken }, body: fd });
-                const data = await resp.json();
-                if (!resp.ok || data.error) {
-                    statusEl.textContent = data.error || 'PDF scan failed.';
-                    return;
-                }
+                const data = await resp.json(); if (!resp.ok || data.error) { statusEl.textContent = data.error || 'Scan failed.'; return; }
                 const byName = new Map((data.files || []).map(function (f) { return [f.filename, f]; }));
-                pdfItems.forEach(function (it) {
-                    const info = byName.get(it.file.name);
-                    if (!info) return;
-                    it.candidates = (info.candidates || []).map(function (c) { return { ...c, approved: c.action === 'auto' }; });
-                    it.autoCount = info.auto_count || 0;
-                    it.reviewCount = info.review_count || 0;
-                    it.scanned = true;
-                });
-                renderQueue();
-                renderCandidates();
-                statusEl.textContent = 'Scan complete (' + data.mode + '). Review checkboxes and click Redact & Download ZIP.';
-            } catch (e) {
-                statusEl.textContent = 'Network error during PDF scan.';
-            } finally {
-                previewBtn.disabled = false;
-            }
+                pdfItems.forEach(function (it) { const info = byName.get(it.file.name); if (!info) return; it.candidates = (info.candidates || []).map(function (c) { return { ...c, approved: c.action === 'auto' }; }); it.autoCount = info.auto_count || 0; it.reviewCount = info.review_count || 0; it.scanned = true; });
+                renderQueue(); renderCandidates(); statusEl.textContent = 'Scan complete (' + data.mode + ').';
+            } catch (e) { statusEl.textContent = 'Network error.'; } finally { previewBtn.disabled = false; }
         });
         redactBtn.addEventListener('click', async function () {
-            if (!pdfItems.length) return;
-            redactBtn.disabled = true;
-            statusEl.textContent = 'Applying permanent redactions & generating receipt.json...';
+            if (!pdfItems.length) return; redactBtn.disabled = true; statusEl.textContent = 'Redacting & packaging ZIP...';
             try {
-                const approvedMap = {};
-                pdfItems.forEach(function (it) {
-                    approvedMap[it.file.name] = (it.candidates || []).filter(function (c) { return c.approved; });
-                });
-                const fd = new FormData();
-                pdfItems.forEach(function (it) { fd.append('files', it.file); });
-                fd.append('approved_boxes_json', JSON.stringify(approvedMap));
-                fd.append('csrf_token', csrfToken);
+                const approvedMap = {}; pdfItems.forEach(function (it) { approvedMap[it.file.name] = (it.candidates || []).filter(function (c) { return c.approved; }); });
+                const fd = new FormData(); pdfItems.forEach(function (it) { fd.append('files', it.file); }); fd.append('approved_boxes_json', JSON.stringify(approvedMap)); fd.append('csrf_token', csrfToken);
                 const resp = await fetch('/pdf/redact', { method: 'POST', headers: { 'X-CSRF-Token': csrfToken }, body: fd });
-                if (!resp.ok) {
-                    statusEl.textContent = 'PDF redaction failed (' + resp.status + ').';
-                    return;
-                }
-                const blob = await resp.blob();
-                const dlUrl = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = dlUrl;
-                a.download = 'nulltracex_pdf_batch.zip';
-                a.click();
-                setTimeout(function () { URL.revokeObjectURL(dlUrl); }, 2000);
-                receiptEl.hidden = false;
-                receiptEl.textContent = 'Downloaded nulltracex_pdf_batch.zip (contains redacted PDFs + receipt.json with SHA-256 hashes).';
-                statusEl.textContent = 'Done.';
-            } catch (e) {
-                statusEl.textContent = 'Network error during PDF redaction.';
-            } finally {
-                redactBtn.disabled = false;
-            }
+                if (!resp.ok) { statusEl.textContent = 'Redaction failed (' + resp.status + ').'; return; }
+                const blob = await resp.blob(), dlUrl = URL.createObjectURL(blob), a = document.createElement('a');
+                a.href = dlUrl; a.download = 'nulltracex_pdf_batch.zip'; a.click(); setTimeout(function () { URL.revokeObjectURL(dlUrl); }, 2000);
+                receiptEl.hidden = false; receiptEl.textContent = 'Downloaded nulltracex_pdf_batch.zip (redacted PDFs + receipt.json).';
+            } catch (e) { statusEl.textContent = 'Network error.'; } finally { redactBtn.disabled = false; }
         });
     })();
 
     function adjustSlider(val) {
-        const sliderAfter = document.getElementById('sliderAfter');
-        const divider = document.getElementById('sliderDivider');
-        if (sliderAfter) sliderAfter.style.width = val + '%';
-        if (divider) divider.style.left = val + '%';
+        const s = document.getElementById('sliderAfter'), d = document.getElementById('sliderDivider');
+        if (s) s.style.width = val + '%'; if (d) d.style.left = val + '%';
     }
     function syncSliderWidth() {
-        const container = document.getElementById('comparisonContainer');
-        const beforeImg = document.getElementById('beforeImg');
-        const afterImg = document.getElementById('afterImg');
-        if (container && beforeImg && afterImg) {
-            const rect = beforeImg.getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {
-                afterImg.style.width = rect.width + 'px';
-                afterImg.style.height = rect.height + 'px';
-            }
-        }
+        const b = document.getElementById('beforeImg'), a = document.getElementById('afterImg');
+        if (b && a) { const r = b.getBoundingClientRect(); if (r.width > 0 && r.height > 0) { a.style.width = r.width + 'px'; a.style.height = r.height + 'px'; } }
     }
     window.addEventListener('DOMContentLoaded', function () {
-        const range = document.getElementById('sliderRange');
-        if (range) adjustSlider(range.value);
+        const range = document.getElementById('sliderRange'); if (range) adjustSlider(range.value);
         syncSliderWidth();
-        const beforeImg = document.getElementById('beforeImg');
-        const afterImg = document.getElementById('afterImg');
-        const container = document.getElementById('comparisonContainer');
-        [beforeImg, afterImg].forEach(function (img) {
-            if (!img) return;
-            img.addEventListener('load', syncSliderWidth);
-            img.addEventListener('error', function () {
-                if (container && !container.querySelector('.img-load-note')) {
-                    const note = document.createElement('div');
-                    note.className = 'img-load-note';
-                    note.style.cssText = 'position:relative;padding:24px 16px;color:#151c16;background:#ffffff;font-size:0.9rem;text-align:center;';
-                    note.textContent = 'Preview image could not be loaded. Use "Download protected photo" below to view your image.';
-                    container.prepend(note);
-                }
-            });
-        });
-        if (container && window.ResizeObserver) {
-            new ResizeObserver(syncSliderWidth).observe(container);
-        }
+        {% if shielded_img %}selectWorkspace('photo');{% endif %}
     });
-    window.addEventListener('load', syncSliderWidth);
     window.addEventListener('resize', syncSliderWidth);
 </script>
 </body>
